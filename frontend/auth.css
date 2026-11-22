@@ -111,28 +111,44 @@ body {
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   text-decoration: none;
   width: fit-content;
+  transition: var(--transition);
+}
+
+.brand-link:hover .brand-logo-img {
+  transform: scale(1.02);
 }
 
 .brand-logo-img {
-  height: 38px;
+  height: 48px;
   width: auto;
+  aspect-ratio: 1440 / 1024;
   object-fit: contain;
   display: block;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.4));
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: var(--transition);
 }
 
 .brand-title-badge {
   display: flex;
   flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
 .brand-name {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
@@ -703,6 +719,14 @@ body {
 @media (max-width: 480px) {
   .auth-form-wrapper {
     max-width: 100%;
+  }
+
+  .brand-logo-img {
+    height: 40px;
+  }
+
+  .brand-name {
+    font-size: 1.15rem;
   }
   
   .auth-heading {
