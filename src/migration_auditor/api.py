@@ -232,8 +232,8 @@ def _session_response(result: dict[str, object], response: Response) -> dict[str
 def signup(payload: dict[str, str], response: Response) -> dict[str, object]:
     email, password = payload.get("email", "").strip(), payload.get("password", "")
     name, organization = payload.get("display_name", "").strip(), payload.get("organization_name", "").strip()
-    if not email or "@" not in email or len(password) < 12 or not name or not organization:
-        _error(422, "Email, display name, organization, and a password of at least 12 characters are required")
+    if not email or "@" not in email or len(password) < 8 or not name or not organization:
+        _error(422, "Email, display name, organization, and a password of at least 8 characters are required")
     try:
         result = store.signup(email, password, name, organization)
     except ValueError as error:
