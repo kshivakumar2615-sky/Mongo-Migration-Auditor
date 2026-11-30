@@ -1,24 +1,659 @@
 const API_URL = (window.AUDITOR_API_URL || `${window.location.protocol}//${window.location.hostname}:8000`).replace(/\/+$/, "");
-const filesInput = document.querySelector("#files"), selected = document.querySelector("#selected-files"), message = document.querySelector("#message");
-let report, sessionUser;
 
-function showFiles(files) { selected.innerHTML = [...files].map(f => `<li>${escapeHtml(f.name)} (${Math.ceil(f.size / 1024)} KB)</li>`).join(""); }
-function escapeHtml(value) { const div = document.createElement("div"); div.textContent = value; return div.innerHTML; }
-function setMessage(text, error = false) { message.textContent = text; message.className = error ? "error" : ""; }
-function render() {
-  document.querySelector("#results").hidden = false;
-  const findings = report.findings || [], counts = ["files_analyzed", "unsupported_operations_count", "malformed_operations_count"].map(k => [k.replaceAll("_", " "), report[k] || 0]);
-  counts.unshift(["findings", findings.length], ["status", report.status]);
-  document.querySelector("#summary").innerHTML = counts.map(([k,v]) => `<div class="stat"><strong>${escapeHtml(String(v))}</strong>${escapeHtml(k)}</div>`).join("");
-  document.querySelector("#errors").innerHTML = (report.errors || []).map(e => `<p class="errors">${escapeHtml(e)}</p>`).join("");
-  const rules = [...new Set(findings.map(f => f.rule_id))]; document.querySelector("#rule").innerHTML = '<option value="">All rules</option>' + rules.map(r => `<option>${escapeHtml(r)}</option>`).join(""); renderFindings();
+const filesInput = document.querySelector("#files");
+const selected = document.querySelector("#selected-files");
+const message = document.querySelector("#message");
+const dashboardShell = document.querySelector("#dashboard-shell");
+const menuToggle = document.querySelector("#menu-toggle");
+const sidebarBackdrop = document.querySelector("#sidebar-backdrop");
+const topbarViewTitle = document.querySelector("#topbar-view-title");
+const downloadBtn = document.querySelector("#download");
+
+let report = null;
+let sessionUser = null;
+let userOrganizations = [];
+let savedAudits = [];
+
+const VIEW_TITLES = {
+  home: "Dashboard",
+  projects: "Projects",
+  reports: "Reports",
+  about: "About Me",
+  settings: "Settings",
+  help: "Help & Support",
+};
+
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value ?? "";
+  return div.innerHTML;
 }
-function renderFindings() { const severity = document.querySelector("#severity").value, rule = document.querySelector("#rule").value; const shown = report.findings.filter(f => (!severity || f.severity === severity) && (!rule || f.rule_id === rule)); document.querySelector("#findings").innerHTML = shown.length ? shown.map(f => `<article class="finding ${f.severity}"><h3>${escapeHtml(f.rule_id)} · ${escapeHtml(f.title)}</h3><p class="meta">${escapeHtml(f.severity)} severity · ${escapeHtml(f.location?.file || "unknown file")} ${escapeHtml(f.location?.operation || "")}</p><p>${escapeHtml(f.explanation)}</p><p><strong>Risk evidence:</strong> ${escapeHtml(f.evidence.join("; "))}</p><p><strong>Remediation:</strong> ${escapeHtml(f.remediation)}</p></article>`).join("") : "<p>No findings match the selected filters.</p>"; }
-filesInput.addEventListener("change", () => showFiles(filesInput.files));
-document.querySelector("#analyze").addEventListener("click", async () => { if (!filesInput.files.length) return setMessage("Choose at least one supported file.", true); const form = new FormData(); [...filesInput.files].forEach(f => form.append("files", f)); setMessage("Analyzing uploaded manifests…"); try { const response = await fetch(`${API_URL}/api/audits`, {method:"POST", body:form}); report = await response.json(); if (!response.ok) throw new Error(report.detail || (report.errors || ["Analysis failed"])[0]); render(); setMessage(`Audit completed: ${report.findings.length} finding(s).`); } catch (err) { setMessage(err.message || "Could not reach the API.", true); } });
-document.querySelector("#sample").addEventListener("click", () => { const sample = {version:1,collection:"users",operations:[{op:"create_index",keys:{email:1},unique:true,build_context:"high_write"},{op:"backfill",field:"status",batched:false,checkpointed:false,throttled:false}]}; const file = new File([JSON.stringify(sample, null, 2)], "sample-risks.migration.json", {type:"application/json"}); const transfer = new DataTransfer(); transfer.items.add(file); filesInput.files = transfer.files; showFiles(filesInput.files); setMessage("Sample loaded. Run audit to analyze it with the backend."); });
-document.querySelector("#severity").addEventListener("change", renderFindings); document.querySelector("#rule").addEventListener("change", renderFindings);
-document.querySelector("#download").addEventListener("click", () => { if (!report) return; const link=document.createElement("a"); link.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})); link.download="migration-audit-report.json"; link.click(); URL.revokeObjectURL(link.href); });
-async function loadHistory(){const response=await fetch(`${API_URL}/api/product/audits`,{credentials:'include'});if(!response.ok)return;const audits=await response.json();document.querySelector('#history').hidden=false;document.querySelector('#history-list').innerHTML=audits.length?audits.map(a=>`<p><code>${escapeHtml(a.id)}</code> · ${escapeHtml(a.organization)} · <strong>${escapeHtml(a.status)}</strong> / ${escapeHtml(a.policy_status)} · ${escapeHtml(a.findings_count)} finding(s)</p>`).join(''):'<p>No saved audits yet.</p>';}
-document.querySelector('#analyze').addEventListener('click',async event=>{if(!sessionUser)return;event.stopImmediatePropagation();if(!filesInput.files.length)return setMessage('Choose at least one supported file.',true);const org=document.querySelector('#organization').value;if(!org)return setMessage('Choose a workspace.',true);const form=new FormData();[...filesInput.files].forEach(f=>form.append('files',f));setMessage('Analyzing uploaded manifests…');try{const response=await fetch(`${API_URL}/api/product/audits?organization_id=${encodeURIComponent(org)}`,{method:'POST',body:form,credentials:'include'});const body=await response.json();report=body.report||body;if(!response.ok)throw new Error(report.detail||(report.errors||['Analysis failed'])[0]);render();setMessage(`Audit completed: ${report.findings.length} finding(s).`);loadHistory()}catch(error){setMessage(error.message||'Could not reach the API.',true)}},true);
-async function loadAccount(){try{const response=await fetch(`${API_URL}/api/me`,{credentials:'include'});if(!response.ok)return;const data=await response.json();sessionUser=data.user;if(sessionUser.role==='admin'){location.replace('admin.html');return}document.querySelector('#account').innerHTML=`Signed in as <strong>${escapeHtml(sessionUser.email)}</strong> · <a id="logout" href="#">Sign out</a>`;document.querySelector('#organization-picker').hidden=false;document.querySelector('#organization').innerHTML=data.organizations.map(o=>`<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`).join('');document.querySelector('#logout').onclick=async event=>{event.preventDefault();await fetch(`${API_URL}/api/auth/logout`,{method:'POST',credentials:'include'});location.reload()};loadHistory()}catch(_){setMessage('Could not load your saved workspace.',true)}}loadAccount();
+
+function formatDate(isoString) {
+  if (!isoString) return "—";
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return isoString;
+  return parsed.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function setMessage(text, error = false) {
+  if (!message) return;
+  message.textContent = text;
+  message.className = error ? "status-message error" : "status-message";
+}
+
+function showFiles(files) {
+  if (!selected) return;
+  selected.innerHTML = [...files]
+    .map((f) => `<li>${escapeHtml(f.name)} (${Math.ceil(f.size / 1024)} KB)</li>`)
+    .join("");
+}
+
+/* ============================================================= */
+/* Sidebar & View Navigation                                     */
+/* ============================================================= */
+function toggleSidebar() {
+  if (!dashboardShell || !menuToggle) return;
+  const isMobile = window.matchMedia("(max-width: 960px)").matches;
+  if (isMobile) {
+    const isOpen = dashboardShell.classList.toggle("sidebar-mobile-open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+  } else {
+    const isCollapsed = dashboardShell.classList.toggle("sidebar-collapsed");
+    menuToggle.setAttribute("aria-expanded", String(!isCollapsed));
+  }
+}
+
+function closeMobileSidebar() {
+  if (!dashboardShell) return;
+  dashboardShell.classList.remove("sidebar-mobile-open");
+  if (window.matchMedia("(max-width: 960px)").matches && menuToggle) {
+    menuToggle.setAttribute("aria-expanded", "false");
+  }
+}
+
+function switchView(viewId) {
+  const targetId = VIEW_TITLES[viewId] ? viewId : "home";
+  document.querySelectorAll(".view-section").forEach((section) => {
+    const isMatch = section.id === `view-${targetId}`;
+    section.hidden = !isMatch;
+    section.classList.toggle("active", isMatch);
+  });
+
+  document.querySelectorAll(".sidebar-nav .nav-item").forEach((btn) => {
+    const isMatch = btn.dataset.view === targetId;
+    btn.classList.toggle("active", isMatch);
+    if (isMatch) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+
+  if (topbarViewTitle) {
+    topbarViewTitle.textContent = VIEW_TITLES[targetId];
+  }
+
+  closeMobileSidebar();
+}
+
+function openAnalysisWorkflow(orgId = null) {
+  switchView("home");
+  if (orgId) {
+    const orgSelect = document.querySelector("#organization");
+    if (orgSelect) orgSelect.value = orgId;
+  }
+  const panel = document.querySelector("#analysis-panel");
+  if (panel) {
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  if (filesInput) {
+    filesInput.focus({ preventScroll: true });
+  }
+}
+
+if (menuToggle) menuToggle.addEventListener("click", toggleSidebar);
+if (sidebarBackdrop) sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+
+document.querySelectorAll("[data-view]").forEach((btn) => {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+});
+
+document.querySelectorAll("[data-nav]").forEach((el) => {
+  el.addEventListener("click", (e) => {
+    e.preventDefault();
+    switchView(el.dataset.nav);
+  });
+});
+
+document.querySelectorAll("[data-goto]").forEach((el) => {
+  el.addEventListener("click", () => switchView(el.dataset.goto));
+});
+
+const createProjectBtn = document.querySelector("#create-project-btn");
+if (createProjectBtn) {
+  createProjectBtn.addEventListener("click", () => openAnalysisWorkflow());
+}
+
+const projectsCreateBtn = document.querySelector("#projects-create-btn");
+if (projectsCreateBtn) {
+  projectsCreateBtn.addEventListener("click", () => openAnalysisWorkflow());
+}
+
+/* ============================================================= */
+/* Overview Stats, Projects & Settings Rendering                 */
+/* ============================================================= */
+function renderOverviewStats() {
+  const projCountEl = document.querySelector("#stat-projects-count");
+  const projMetaEl = document.querySelector("#stat-projects-meta");
+  const auditsCountEl = document.querySelector("#stat-audits-count");
+  const auditsMetaEl = document.querySelector("#stat-audits-meta");
+  const findingsCountEl = document.querySelector("#stat-findings-count");
+  const findingsMetaEl = document.querySelector("#stat-findings-meta");
+
+  if (projCountEl) {
+    projCountEl.textContent = sessionUser ? String(userOrganizations.length) : "—";
+  }
+  if (projMetaEl) {
+    projMetaEl.textContent = sessionUser
+      ? `${userOrganizations.length} workspace${userOrganizations.length === 1 ? "" : "s"}`
+      : "Sign in to sync";
+  }
+
+  if (auditsCountEl) {
+    auditsCountEl.textContent = sessionUser ? String(savedAudits.length) : "—";
+  }
+  if (auditsMetaEl) {
+    auditsMetaEl.textContent = sessionUser ? "Saved runs" : "Requires sign in";
+  }
+
+  if (findingsCountEl && findingsMetaEl) {
+    if (report && Array.isArray(report.findings)) {
+      findingsCountEl.textContent = String(report.findings.length);
+      findingsMetaEl.textContent = `Current report (${report.status || "completed"})`;
+    } else if (savedAudits.length > 0) {
+      findingsCountEl.textContent = String(savedAudits[0].findings_count ?? 0);
+      findingsMetaEl.textContent = `Last run: ${savedAudits[0].organization || "workspace"}`;
+    } else {
+      findingsCountEl.textContent = "—";
+      findingsMetaEl.textContent = "No runs yet";
+    }
+  }
+}
+
+function renderProjects() {
+  const container = document.querySelector("#projects-container");
+  const homePreview = document.querySelector("#home-projects-preview");
+
+  if (!sessionUser) {
+    const guestHtml = `
+      <div class="card empty-state-card" style="grid-column: 1 / -1;">
+        <h3>Sign in to manage projects</h3>
+        <p>Workspaces and saved audit histories are linked to your Schema Auditor account. You can still run immediate in-memory manifest analyses from Home.</p>
+        <div class="actions">
+          <a class="login-button" href="auth.html">Sign in or Create Workspace</a>
+          <button type="button" class="btn-secondary" id="guest-analyze-btn">Run In-Memory Audit</button>
+        </div>
+      </div>`;
+    if (container) {
+      container.innerHTML = guestHtml;
+      const guestBtn = container.querySelector("#guest-analyze-btn");
+      if (guestBtn) guestBtn.addEventListener("click", () => openAnalysisWorkflow());
+    }
+    if (homePreview) {
+      homePreview.innerHTML = `<p class="empty-inline">Sign in to view your workspaces, or run an immediate in-memory audit above.</p>`;
+    }
+    return;
+  }
+
+  if (!userOrganizations.length) {
+    if (container) {
+      container.innerHTML = `
+        <div class="card empty-state-card" style="grid-column: 1 / -1;">
+          <h3>No projects found</h3>
+          <p>Your account does not have any workspaces yet. Create a workspace via signup or start an audit from Home.</p>
+          <button type="button" class="btn-primary" id="empty-start-audit">+ Create New Project</button>
+        </div>`;
+      const btn = container.querySelector("#empty-start-audit");
+      if (btn) btn.addEventListener("click", () => openAnalysisWorkflow());
+    }
+    if (homePreview) {
+      homePreview.innerHTML = `<p class="empty-inline">No workspaces linked to this account yet.</p>`;
+    }
+    return;
+  }
+
+  if (homePreview) {
+    homePreview.innerHTML = userOrganizations
+      .slice(0, 4)
+      .map((org) => {
+        const orgRuns = savedAudits.filter((a) => a.organization === org.name);
+        const latest = orgRuns[0];
+        const statusText = latest ? `${latest.status} · ${latest.findings_count} finding(s)` : "No audits yet";
+        return `
+          <div class="preview-item">
+            <div class="preview-item-main">
+              <span class="preview-item-title">${escapeHtml(org.name)}</span>
+              <span class="preview-item-meta">${escapeHtml(org.membership_role || "member")} · ${escapeHtml(statusText)}</span>
+            </div>
+            <button type="button" class="btn-secondary open-project-btn" data-org-id="${escapeHtml(org.id)}">Open</button>
+          </div>`;
+      })
+      .join("");
+  }
+
+  if (container) {
+    container.innerHTML = userOrganizations
+      .map((org) => {
+        const orgRuns = savedAudits.filter((a) => a.organization === org.name);
+        const latest = orgRuns[0];
+        const statusClass = latest
+          ? latest.policy_status === "passed" && latest.status === "completed"
+            ? "ok"
+            : "warn"
+          : "neutral";
+        const statusLabel = latest ? `${latest.status} / ${latest.policy_status}` : "No runs yet";
+        const summaryText = latest
+          ? `${latest.findings_count} finding(s) · ${latest.engine_version || "v1"}`
+          : "Ready for manifest upload";
+
+        return `
+          <article class="project-card">
+            <div class="project-card-top">
+              <div>
+                <h3>${escapeHtml(org.name)}</h3>
+                <span class="preview-item-meta">${escapeHtml(org.slug || org.id)}</span>
+              </div>
+              <span class="status-pill ${statusClass}">${escapeHtml(statusLabel)}</span>
+            </div>
+            <div class="project-meta-list">
+              <div class="project-meta-row">
+                <span>Schema format</span>
+                <span>MongoDB .migration.json</span>
+              </div>
+              <div class="project-meta-row">
+                <span>Role</span>
+                <span>${escapeHtml(org.membership_role || "member")}</span>
+              </div>
+              <div class="project-meta-row">
+                <span>Created</span>
+                <span>${escapeHtml(formatDate(org.created_at))}</span>
+              </div>
+              <div class="project-meta-row">
+                <span>Latest summary</span>
+                <span>${escapeHtml(summaryText)}</span>
+              </div>
+            </div>
+            <button type="button" class="btn-primary open-project-btn" data-org-id="${escapeHtml(org.id)}">
+              Open &amp; Run Audit
+            </button>
+          </article>`;
+      })
+      .join("");
+  }
+
+  document.querySelectorAll(".open-project-btn").forEach((btn) => {
+    btn.addEventListener("click", () => openAnalysisWorkflow(btn.dataset.orgId));
+  });
+}
+
+function renderSettings() {
+  const container = document.querySelector("#settings-content");
+  if (!container) return;
+
+  if (!sessionUser) {
+    container.innerHTML = `
+      <article class="card info-card">
+        <h2>Session</h2>
+        <p>You are currently using Schema Auditor in anonymous in-memory mode. Sign in to persist audit summaries to your workspace.</p>
+        <div class="actions" style="margin-top: 16px;">
+          <a class="login-button" href="auth.html">Sign in</a>
+          <a class="btn-secondary" href="auth.html#signup" style="text-decoration:none;">Create Workspace</a>
+        </div>
+      </article>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <article class="card info-card">
+      <h2>Account Profile</h2>
+      <div class="project-meta-list" style="margin-top: 12px;">
+        <div class="project-meta-row"><span>Display Name</span><span>${escapeHtml(sessionUser.display_name || "—")}</span></div>
+        <div class="project-meta-row"><span>Email</span><span>${escapeHtml(sessionUser.email)}</span></div>
+        <div class="project-meta-row"><span>Role</span><span>${escapeHtml(sessionUser.role || "member")}</span></div>
+        <div class="project-meta-row"><span>Account Status</span><span>${escapeHtml(sessionUser.status || "active")}</span></div>
+      </div>
+    </article>
+    <article class="card info-card">
+      <h2>Session Management</h2>
+      <p>End your current authenticated session on this browser.</p>
+      <div class="actions" style="margin-top: 16px;">
+        <button type="button" class="btn-secondary" id="settings-logout-btn">Sign out</button>
+      </div>
+    </article>`;
+
+  const settingsLogoutBtn = document.querySelector("#settings-logout-btn");
+  if (settingsLogoutBtn) {
+    settingsLogoutBtn.addEventListener("click", handleLogout);
+  }
+}
+
+/* ============================================================= */
+/* Report Rendering & Filtering                                  */
+/* ============================================================= */
+function render() {
+  if (!report) return;
+  const resultsSection = document.querySelector("#results");
+  const emptyState = document.querySelector("#reports-empty-state");
+  if (resultsSection) resultsSection.hidden = false;
+  if (emptyState) emptyState.hidden = true;
+  if (downloadBtn) downloadBtn.disabled = false;
+
+  const findings = report.findings || [];
+  const counts = ["files_analyzed", "unsupported_operations_count", "malformed_operations_count"].map((k) => [
+    k.replaceAll("_", " "),
+    report[k] || 0,
+  ]);
+  counts.unshift(["findings", findings.length], ["status", report.status || "completed"]);
+
+  const summaryEl = document.querySelector("#summary");
+  if (summaryEl) {
+    summaryEl.innerHTML = counts
+      .map(([k, v]) => `<div class="stat"><strong>${escapeHtml(String(v))}</strong>${escapeHtml(k)}</div>`)
+      .join("");
+  }
+
+  const sevCounts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+  findings.forEach((f) => {
+    const key = (f.severity || "info").toLowerCase();
+    sevCounts[key] = (sevCounts[key] || 0) + 1;
+  });
+
+  const breakdownEl = document.querySelector("#severity-breakdown");
+  if (breakdownEl) {
+    breakdownEl.innerHTML = Object.entries(sevCounts)
+      .map(([sev, count]) => `<span class="sev-pill ${escapeHtml(sev)}">${escapeHtml(sev)}: ${count}</span>`)
+      .join("");
+  }
+
+  const errorsEl = document.querySelector("#errors");
+  if (errorsEl) {
+    errorsEl.innerHTML = (report.errors || []).map((e) => `<p class="errors">${escapeHtml(e)}</p>`).join("");
+  }
+
+  const rules = [...new Set(findings.map((f) => f.rule_id))];
+  const ruleSelect = document.querySelector("#rule");
+  if (ruleSelect) {
+    ruleSelect.innerHTML = '<option value="">All rules</option>' + rules.map((r) => `<option>${escapeHtml(r)}</option>`).join("");
+  }
+
+  renderFindings();
+  renderOverviewStats();
+}
+
+function renderFindings() {
+  if (!report) return;
+  const severity = document.querySelector("#severity")?.value || "";
+  const rule = document.querySelector("#rule")?.value || "";
+  const findings = report.findings || [];
+  const shown = findings.filter((f) => (!severity || f.severity === severity) && (!rule || f.rule_id === rule));
+
+  const findingsEl = document.querySelector("#findings");
+  if (!findingsEl) return;
+
+  findingsEl.innerHTML = shown.length
+    ? shown
+        .map(
+          (f, index) => `
+      <details class="finding ${escapeHtml(f.severity)}" ${index === 0 ? "open" : ""}>
+        <summary class="finding-summary">
+          <div>
+            <h3>${escapeHtml(f.rule_id)} · ${escapeHtml(f.title)}</h3>
+            <p class="meta">${escapeHtml(f.severity)} severity · ${escapeHtml(f.location?.file || "unknown file")} ${escapeHtml(f.location?.operation || "")}</p>
+          </div>
+          <span class="sev-pill ${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>
+        </summary>
+        <div class="finding-body">
+          <p>${escapeHtml(f.explanation)}</p>
+          <p><strong>Risk evidence:</strong> ${escapeHtml((f.evidence || []).join("; "))}</p>
+          <p><strong>Remediation:</strong> ${escapeHtml(f.remediation)}</p>
+        </div>
+      </details>`
+        )
+        .join("")
+    : "<p class=\"empty-inline\">No findings match the selected filters.</p>";
+}
+
+/* ============================================================= */
+/* Event Listeners: Upload, Sample, Filters, Download            */
+/* ============================================================= */
+if (filesInput) {
+  filesInput.addEventListener("change", () => showFiles(filesInput.files));
+}
+
+const analyzeBtn = document.querySelector("#analyze");
+if (analyzeBtn) {
+  analyzeBtn.addEventListener("click", async () => {
+    if (!filesInput.files.length) return setMessage("Choose at least one supported file.", true);
+    const form = new FormData();
+    [...filesInput.files].forEach((f) => form.append("files", f));
+    setMessage("Analyzing uploaded manifests…");
+    try {
+      const response = await fetch(`${API_URL}/api/audits`, { method: "POST", body: form });
+      report = await response.json();
+      if (!response.ok) throw new Error(report.detail || (report.errors || ["Analysis failed"])[0]);
+      render();
+      setMessage(`Audit completed: ${report.findings.length} finding(s).`);
+      switchView("reports");
+    } catch (err) {
+      setMessage(err.message || "Could not reach the API.", true);
+    }
+  });
+
+  // Capture-phase handler when authenticated (uses tenant-scoped /api/product/audits)
+  analyzeBtn.addEventListener(
+    "click",
+    async (event) => {
+      if (!sessionUser) return;
+      event.stopImmediatePropagation();
+      if (!filesInput.files.length) return setMessage("Choose at least one supported file.", true);
+      const org = document.querySelector("#organization")?.value;
+      if (!org) return setMessage("Choose a workspace.", true);
+      const form = new FormData();
+      [...filesInput.files].forEach((f) => form.append("files", f));
+      setMessage("Analyzing uploaded manifests…");
+      try {
+        const response = await fetch(`${API_URL}/api/product/audits?organization_id=${encodeURIComponent(org)}`, {
+          method: "POST",
+          body: form,
+          credentials: "include",
+        });
+        const body = await response.json();
+        report = body.report || body;
+        if (!response.ok) throw new Error(report.detail || (report.errors || ["Analysis failed"])[0]);
+        render();
+        setMessage(`Audit completed: ${report.findings.length} finding(s).`);
+        await loadHistory();
+        switchView("reports");
+      } catch (error) {
+        setMessage(error.message || "Could not reach the API.", true);
+      }
+    },
+    true
+  );
+}
+
+function loadRiskSample() {
+  const sample = {
+    version: 1,
+    collection: "users",
+    operations: [
+      { op: "create_index", keys: { email: 1 }, unique: true, build_context: "high_write" },
+      { op: "backfill", field: "status", batched: false, checkpointed: false, throttled: false },
+    ],
+  };
+  const file = new File([JSON.stringify(sample, null, 2)], "sample-risks.migration.json", {
+    type: "application/json",
+  });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+  filesInput.files = transfer.files;
+  showFiles(filesInput.files);
+  setMessage("Sample loaded. Run audit to analyze it with the backend.");
+}
+
+const sampleBtn = document.querySelector("#sample");
+if (sampleBtn) sampleBtn.addEventListener("click", loadRiskSample);
+
+const helpSampleBtn = document.querySelector("#help-load-sample-btn");
+if (helpSampleBtn) {
+  helpSampleBtn.addEventListener("click", () => {
+    loadRiskSample();
+    openAnalysisWorkflow();
+  });
+}
+
+document.querySelector("#severity")?.addEventListener("change", renderFindings);
+document.querySelector("#rule")?.addEventListener("change", renderFindings);
+
+if (downloadBtn) {
+  downloadBtn.addEventListener("click", () => {
+    if (!report) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+    link.download = "migration-audit-report.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+}
+
+/* ============================================================= */
+/* Authentication & History APIs                                 */
+/* ============================================================= */
+async function handleLogout(event) {
+  if (event) event.preventDefault();
+  await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
+  location.reload();
+}
+
+async function loadHistory() {
+  const response = await fetch(`${API_URL}/api/product/audits`, { credentials: "include" });
+  if (!response.ok) return;
+  savedAudits = await response.json();
+
+  const historySection = document.querySelector("#history");
+  const historyList = document.querySelector("#history-list");
+  if (historySection) historySection.hidden = false;
+  if (historyList) {
+    historyList.innerHTML = savedAudits.length
+      ? savedAudits
+          .slice(0, 5)
+          .map(
+            (a) => `
+        <div class="history-row">
+          <div class="preview-item-main">
+            <span class="preview-item-title">${escapeHtml(a.organization)}</span>
+            <span class="preview-item-meta"><code>${escapeHtml(a.id)}</code> · ${escapeHtml(formatDate(a.created_at))}</span>
+          </div>
+          <span class="status-pill ${a.policy_status === "passed" ? "ok" : "warn"}">
+            ${escapeHtml(a.status)} / ${escapeHtml(a.policy_status)} (${escapeHtml(a.findings_count)})
+          </span>
+        </div>`
+          )
+          .join("")
+      : '<p class="empty-inline">No saved audits yet.</p>';
+  }
+
+  const reportsHistorySection = document.querySelector("#reports-history-section");
+  const reportsHistoryWrap = document.querySelector("#reports-history-table-wrap");
+  if (reportsHistorySection && reportsHistoryWrap) {
+    reportsHistorySection.hidden = false;
+    reportsHistoryWrap.innerHTML = savedAudits.length
+      ? `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Run ID</th>
+              <th>Workspace</th>
+              <th>Status</th>
+              <th>Policy</th>
+              <th>Findings</th>
+              <th>Engine</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${savedAudits
+              .map(
+                (a) => `
+              <tr>
+                <td><code>${escapeHtml(a.id)}</code></td>
+                <td>${escapeHtml(a.organization)}</td>
+                <td>${escapeHtml(a.status)}</td>
+                <td><span class="status-pill ${a.policy_status === "passed" ? "ok" : "warn"}">${escapeHtml(a.policy_status)}</span></td>
+                <td>${escapeHtml(a.findings_count)}</td>
+                <td><code>${escapeHtml(a.engine_version || "—")}</code></td>
+                <td>${escapeHtml(formatDate(a.created_at))}</td>
+              </tr>`
+              )
+              .join("")}
+          </tbody>
+        </table>`
+      : '<p class="empty-inline">No saved audit runs yet.</p>';
+  }
+
+  renderOverviewStats();
+  renderProjects();
+}
+
+async function loadAccount() {
+  try {
+    const response = await fetch(`${API_URL}/api/me`, { credentials: "include" });
+    if (!response.ok) {
+      renderOverviewStats();
+      renderProjects();
+      renderSettings();
+      return;
+    }
+    const data = await response.json();
+    sessionUser = data.user;
+    userOrganizations = data.organizations || [];
+
+    if (sessionUser.role === "admin") {
+      location.replace("admin.html");
+      return;
+    }
+
+    const accountEl = document.querySelector("#account");
+    if (accountEl) {
+      const displayLabel = sessionUser.display_name || sessionUser.email;
+      accountEl.innerHTML = `
+        <span class="account-user-pill">Signed in as <strong>${escapeHtml(displayLabel)}</strong></span>
+        <a id="logout" class="logout-link" href="#">Sign out</a>`;
+      document.querySelector("#logout").onclick = handleLogout;
+    }
+
+    const orgPicker = document.querySelector("#organization-picker");
+    const orgSelect = document.querySelector("#organization");
+    if (orgPicker) orgPicker.hidden = false;
+    if (orgSelect) {
+      orgSelect.innerHTML = userOrganizations
+        .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`)
+        .join("");
+    }
+
+    renderSettings();
+    await loadHistory();
+  } catch (_) {
+    renderOverviewStats();
+    renderProjects();
+    renderSettings();
+    setMessage("Could not load your saved workspace.", true);
+  }
+}
+
+loadAccount();

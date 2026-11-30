@@ -3,28 +3,422 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Static analysis for declarative MongoDB migration manifests." />
-    <title>Mongo Migration Auditor</title>
-    <link rel="stylesheet" href="styles.css" /><link rel="stylesheet" href="home.css" />
+    <meta name="description" content="Schema Auditor — Static analysis for declarative MongoDB migration manifests." />
+    <title>Schema Auditor · Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="home.css" />
   </head>
   <body>
-    <main class="container">
-      <header class="site-header"><div><p class="eyebrow">SECURITY-FOCUSED STATIC ANALYSIS</p><h1>Mongo Migration Auditor</h1><p>Upload declarative manifests to inspect real migration risks before deployment. Files are analyzed in memory-backed temporary storage and are not retained.</p></div><div id="account" class="account-actions"><a class="login-button" href="auth.html">Log in</a></div></header>
-      <section class="card" aria-labelledby="upload-title">
-        <h2 id="upload-title">Analyze migrations</h2>
-        <p>Choose up to 10 <code>.migration.json</code> files or one ZIP containing only those manifests. Maximum 1 MB per manifest.</p>
-        <label class="dropzone" for="files"><span>Choose migration files or a ZIP</span><input id="files" type="file" accept=".migration.json,.zip,application/json,application/zip" multiple /></label>
-        <ul id="selected-files" aria-live="polite"></ul>
-        <label id="organization-picker" hidden>Workspace <select id="organization"></select></label><div class="actions"><button id="analyze" type="button">Run audit</button><button id="sample" class="secondary" type="button">Load risk sample</button></div>
-        <p id="message" role="status"></p>
-      </section>
-      <section id="history" class="card" hidden><h2>Audit history</h2><p>Saved audit summaries for your authorized workspaces.</p><div id="history-list"></div></section>
-      <section id="results" hidden aria-live="polite">
-        <div class="result-header"><h2>Audit results</h2><button id="download" class="secondary" type="button">Download JSON report</button></div>
-        <div id="summary" class="summary"></div>
-        <div class="filters"><label>Severity <select id="severity"><option value="">All</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>info</option></select></label><label>Rule ID <select id="rule"><option value="">All rules</option></select></label></div>
-        <div id="errors"></div><div id="findings"></div>
-      </section>
-    </main><script src="config.js"></script><script src="app.js"></script>
+    <div class="dashboard-shell" id="dashboard-shell">
+      <!-- Mobile/Overlay Backdrop -->
+      <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+      <!-- Collapsible Left Sidebar -->
+      <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+        <div class="sidebar-header">
+          <a class="sidebar-brand" href="#home" data-nav="home" title="Schema Auditor Home">
+            <div class="sidebar-logo-frame">
+              <img src="Assets/Schema-audito-logo.svg" alt="Schema Auditor Logo" class="sidebar-logo" />
+            </div>
+            <div class="sidebar-brand-text">
+              <span class="brand-title">Schema Auditor</span>
+              <span class="brand-subtitle">MongoDB Guard</span>
+            </div>
+          </a>
+        </div>
+
+        <nav class="sidebar-nav" role="navigation">
+          <p class="nav-section-label">Workspace</p>
+          <button type="button" class="nav-item active" data-view="home" aria-current="page">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Home / Dashboard</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="projects">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>Projects</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="reports">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>Reports</span>
+          </button>
+
+          <p class="nav-section-label">Platform</p>
+          <button type="button" class="nav-item" data-view="about">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>About Me</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="settings">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </button>
+
+          <button type="button" class="nav-item" data-view="help">
+            <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+            <span>Help &amp; Support</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>In-memory analysis engine</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Viewport -->
+      <div class="main-wrapper">
+        <!-- Top Navigation Bar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              id="menu-toggle"
+              class="hamburger-btn"
+              aria-label="Toggle navigation menu"
+              aria-expanded="true"
+              aria-controls="sidebar"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="topbar-title-group">
+              <span class="topbar-eyebrow">Schema Auditor</span>
+              <h2 class="topbar-view-title" id="topbar-view-title">Dashboard</h2>
+            </div>
+          </div>
+
+          <div id="account" class="account-actions">
+            <a class="login-button" href="auth.html">Log in</a>
+          </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+          <!-- ==================== VIEW: HOME / DASHBOARD ==================== -->
+          <section id="view-home" class="view-section active" aria-labelledby="home-heading">
+            <div class="hero-banner">
+              <div class="hero-text">
+                <p class="eyebrow">SECURITY-FOCUSED STATIC ANALYSIS</p>
+                <h1 id="home-heading">Welcome to Schema Auditor</h1>
+                <p class="hero-desc">
+                  Inspect declarative MongoDB migration manifests for lock hazards, unindexed queries, and policy violations before deployment. Files are analyzed in memory-backed temporary storage and are not retained.
+                </p>
+              </div>
+            </div>
+
+            <!-- Primary Action: + Create New Project -->
+            <div class="primary-cta-grid">
+              <button type="button" id="create-project-btn" class="create-project-card">
+                <div class="cta-plus-badge" aria-hidden="true">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                </div>
+                <div class="cta-content">
+                  <span class="cta-title">+ Create New Project</span>
+                  <span class="cta-desc">Start a new schema analysis.</span>
+                </div>
+                <div class="cta-arrow" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                  </svg>
+                </div>
+              </button>
+
+              <!-- Live Overview Metrics from Actual App Data -->
+              <div class="overview-stats" id="home-stats" aria-live="polite">
+                <div class="mini-stat-card">
+                  <span class="mini-stat-label">Workspaces</span>
+                  <strong class="mini-stat-value" id="stat-projects-count">—</strong>
+                  <span class="mini-stat-meta" id="stat-projects-meta">Sign in to sync</span>
+                </div>
+                <div class="mini-stat-card">
+                  <span class="mini-stat-label">Saved Audits</span>
+                  <strong class="mini-stat-value" id="stat-audits-count">—</strong>
+                  <span class="mini-stat-meta" id="stat-audits-meta">Authorized runs</span>
+                </div>
+                <div class="mini-stat-card">
+                  <span class="mini-stat-label">Latest Findings</span>
+                  <strong class="mini-stat-value" id="stat-findings-count">—</strong>
+                  <span class="mini-stat-meta" id="stat-findings-meta">From recent run</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Schema Analysis Workflow Panel (Real Existing Functionality) -->
+            <section id="analysis-panel" class="card analysis-card" aria-labelledby="upload-title">
+              <div class="card-header">
+                <div>
+                  <h2 id="upload-title">Analyze migrations</h2>
+                  <p class="card-subtitle">Choose up to 10 <code>.migration.json</code> files or one ZIP containing only those manifests. Maximum 1 MB per manifest.</p>
+                </div>
+                <span class="badge-mono">v1 Manifest</span>
+              </div>
+
+              <label class="dropzone" for="files" id="dropzone">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                  </svg>
+                </div>
+                <span class="dropzone-title">Choose migration files or a ZIP</span>
+                <span class="dropzone-hint">Supports <code>.migration.json</code> and <code>.zip</code> archives</span>
+                <input id="files" type="file" accept=".migration.json,.zip,application/json,application/zip" multiple />
+              </label>
+
+              <ul id="selected-files" class="selected-files-list" aria-live="polite"></ul>
+
+              <div class="analysis-controls">
+                <label id="organization-picker" class="workspace-select-label" hidden>
+                  <span>Workspace / Project</span>
+                  <select id="organization" class="select-input"></select>
+                </label>
+
+                <div class="actions">
+                  <button id="analyze" type="button" class="btn-primary">Run audit</button>
+                  <button id="sample" class="btn-secondary" type="button">Load risk sample</button>
+                </div>
+              </div>
+
+              <p id="message" class="status-message" role="status" aria-live="polite"></p>
+            </section>
+
+            <!-- Recent Projects & Reports Overview on Home -->
+            <div class="home-lower-grid">
+              <section class="card" aria-labelledby="home-projects-heading">
+                <div class="card-header">
+                  <div>
+                    <h2 id="home-projects-heading">Your Projects</h2>
+                    <p class="card-subtitle">Authorized workspaces linked to your account.</p>
+                  </div>
+                  <button type="button" class="btn-ghost" data-goto="projects">View all &rarr;</button>
+                </div>
+                <div id="home-projects-preview" class="preview-list">
+                  <p class="empty-inline">Sign in to view your workspaces, or run an immediate in-memory audit above.</p>
+                </div>
+              </section>
+
+              <section id="history" class="card" hidden aria-labelledby="history-heading">
+                <div class="card-header">
+                  <div>
+                    <h2 id="history-heading">Recent Reports</h2>
+                    <p class="card-subtitle">Saved audit summaries for your authorized workspaces.</p>
+                  </div>
+                  <button type="button" class="btn-ghost" data-goto="reports">Open Reports &rarr;</button>
+                </div>
+                <div id="history-list" class="history-list"></div>
+              </section>
+            </div>
+          </section>
+
+          <!-- ==================== VIEW: PROJECTS ==================== -->
+          <section id="view-projects" class="view-section" hidden aria-labelledby="projects-heading">
+            <div class="section-header-bar">
+              <div>
+                <p class="eyebrow">WORKSPACES</p>
+                <h1 id="projects-heading">Projects</h1>
+                <p class="section-desc">Manage your schema auditing workspaces and inspect recent analysis statuses.</p>
+              </div>
+              <button type="button" class="btn-primary" id="projects-create-btn">+ Create New Project</button>
+            </div>
+
+            <div id="projects-container" class="projects-grid"></div>
+          </section>
+
+          <!-- ==================== VIEW: REPORTS ==================== -->
+          <section id="view-reports" class="view-section" hidden aria-labelledby="reports-heading">
+            <div class="section-header-bar">
+              <div>
+                <p class="eyebrow">AUDIT INTELLIGENCE</p>
+                <h1 id="reports-heading">Reports</h1>
+                <p class="section-desc">Detailed schema analysis findings, severity breakdown, and saved audit history.</p>
+              </div>
+              <div class="report-header-actions">
+                <button id="download" class="btn-secondary" type="button" disabled>Download JSON report</button>
+              </div>
+            </div>
+
+            <!-- Active Detailed Report Section -->
+            <section id="results" class="card results-card" hidden aria-live="polite">
+              <div class="result-header">
+                <div>
+                  <h2>Analysis Report</h2>
+                  <p class="card-subtitle" id="report-meta-subtitle">Detailed rule evaluations and schema impact</p>
+                </div>
+              </div>
+
+              <div id="summary" class="summary"></div>
+              <div id="severity-breakdown" class="severity-breakdown"></div>
+
+              <div class="filters">
+                <label class="filter-label">
+                  <span>Severity</span>
+                  <select id="severity" class="select-input">
+                    <option value="">All</option>
+                    <option value="critical">critical</option>
+                    <option value="high">high</option>
+                    <option value="medium">medium</option>
+                    <option value="low">low</option>
+                    <option value="info">info</option>
+                  </select>
+                </label>
+                <label class="filter-label">
+                  <span>Rule ID</span>
+                  <select id="rule" class="select-input">
+                    <option value="">All rules</option>
+                  </select>
+                </label>
+              </div>
+
+              <div id="errors"></div>
+              <div id="findings"></div>
+            </section>
+
+            <!-- Empty State when no active report is loaded -->
+            <div id="reports-empty-state" class="card empty-state-card">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+              </div>
+              <h3>No active report loaded</h3>
+              <p>Run a schema analysis from Home or load the sample manifest to inspect detailed findings, affected operations, and remediation steps.</p>
+              <button type="button" class="btn-primary" data-goto="home">Start Schema Analysis</button>
+            </div>
+
+            <!-- Saved Audit History Table (Authenticated Workspaces) -->
+            <section id="reports-history-section" class="card" hidden>
+              <div class="card-header">
+                <div>
+                  <h2>Saved Audit Runs</h2>
+                  <p class="card-subtitle">Persisted audit summaries across your authorized workspaces.</p>
+                </div>
+              </div>
+              <div id="reports-history-table-wrap" class="table-wrap"></div>
+            </section>
+          </section>
+
+          <!-- ==================== VIEW: ABOUT ME ==================== -->
+          <section id="view-about" class="view-section" hidden aria-labelledby="about-heading">
+            <div class="section-header-bar">
+              <div>
+                <p class="eyebrow">PRODUCT OVERVIEW</p>
+                <h1 id="about-heading">About Schema Auditor</h1>
+                <p class="section-desc">Pre-deployment static analysis for declarative MongoDB schema migrations.</p>
+              </div>
+            </div>
+
+            <div class="info-grid">
+              <article class="card info-card">
+                <h2>Purpose</h2>
+                <p>Schema Auditor evaluates declarative <code>.migration.json</code> manifests before they reach production MongoDB clusters. It catches high-risk operations—such as unthrottled backfills, blocking unique index builds on high-write collections, and unsafe structural changes—early in your development lifecycle.</p>
+              </article>
+
+              <article class="card info-card">
+                <h2>Privacy &amp; Architecture</h2>
+                <p>Uploaded manifests are processed in memory-backed temporary storage and are not retained after analysis completes. When signed into a workspace, only sanitized audit summaries, policy outcomes, and finding counts are persisted for team visibility.</p>
+              </article>
+
+              <article class="card info-card">
+                <h2>Core Capabilities</h2>
+                <ul class="clean-list">
+                  <li>Static risk evaluation across <code>.migration.json</code> files and ZIP bundles</li>
+                  <li>Severity classification: Critical, High, Medium, Low, and Informational</li>
+                  <li>Detection of unsupported and malformed migration operations</li>
+                  <li>Workspace-scoped audit history and JSON report export</li>
+                </ul>
+              </article>
+            </div>
+          </section>
+
+          <!-- ==================== VIEW: SETTINGS ==================== -->
+          <section id="view-settings" class="view-section" hidden aria-labelledby="settings-heading">
+            <div class="section-header-bar">
+              <div>
+                <p class="eyebrow">ACCOUNT &amp; WORKSPACE</p>
+                <h1 id="settings-heading">Settings</h1>
+                <p class="section-desc">View your active session details and workspace configuration.</p>
+              </div>
+            </div>
+
+            <div id="settings-content" class="info-grid"></div>
+          </section>
+
+          <!-- ==================== VIEW: HELP & SUPPORT ==================== -->
+          <section id="view-help" class="view-section" hidden aria-labelledby="help-heading">
+            <div class="section-header-bar">
+              <div>
+                <p class="eyebrow">DOCUMENTATION</p>
+                <h1 id="help-heading">Help &amp; Support</h1>
+                <p class="section-desc">How to audit your MongoDB migration manifests with Schema Auditor.</p>
+              </div>
+            </div>
+
+            <div class="workflow-steps card">
+              <h2>Standard Audit Workflow</h2>
+              <div class="steps-grid">
+                <div class="step-box">
+                  <span class="step-num">01</span>
+                  <h3>Create Project</h3>
+                  <p>Sign in or create a workspace via the authentication page, or click <strong>+ Create New Project</strong> on the dashboard to begin an analysis.</p>
+                </div>
+                <div class="step-box">
+                  <span class="step-num">02</span>
+                  <h3>Analyze Schema</h3>
+                  <p>Upload up to 10 <code>.migration.json</code> files (max 1 MB each) or a single <code>.zip</code> archive containing your manifests, then click <strong>Run audit</strong>.</p>
+                </div>
+                <div class="step-box">
+                  <span class="step-num">03</span>
+                  <h3>Review Findings</h3>
+                  <p>Inspect severity counts, rule IDs, affected operations, risk evidence, and remediation guidance in the <strong>Reports</strong> view or export JSON.</p>
+                </div>
+              </div>
+              <div class="help-actions">
+                <button type="button" class="btn-primary" id="help-load-sample-btn">Try with Risk Sample</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>
