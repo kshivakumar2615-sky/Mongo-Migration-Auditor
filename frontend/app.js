@@ -13,11 +13,16 @@ let report = null;
 let sessionUser = null;
 let userOrganizations = [];
 let savedAudits = [];
+let projectFilterQuery = "";
 
 const VIEW_TITLES = {
   home: "Dashboard",
   projects: "Projects",
+  analysis: "Analysis",
   reports: "Reports",
+  history: "History",
+  drafts: "Drafts",
+  libraries: "Libraries",
   about: "About Me",
   settings: "Settings",
   help: "Help & Support",
@@ -47,10 +52,12 @@ function setMessage(text, error = false) {
 }
 
 function showFiles(files) {
-  if (!selected) return;
-  selected.innerHTML = [...files]
-    .map((f) => `<li>${escapeHtml(f.name)} (${Math.ceil(f.size / 1024)} KB)</li>`)
-    .join("");
+  if (selected) {
+    selected.innerHTML = [...files]
+      .map((f) => `<li>${escapeHtml(f.name)} (${Math.ceil(f.size / 1024)} KB)</li>`)
+      .join("");
+  }
+  renderDrafts();
 }
 
 /* ============================================================= */
@@ -102,7 +109,7 @@ function switchView(viewId) {
 }
 
 function openAnalysisWorkflow(orgId = null) {
-  switchView("home");
+  switchView("analysis");
   if (orgId) {
     const orgSelect = document.querySelector("#organization");
     if (orgSelect) orgSelect.value = orgId;
@@ -144,9 +151,50 @@ if (projectsCreateBtn) {
   projectsCreateBtn.addEventListener("click", () => openAnalysisWorkflow());
 }
 
+// Sidebar quick-find filter
+const sidebarFindInput = document.querySelector("#sidebar-find-input");
+if (sidebarFindInput) {
+  sidebarFindInput.addEventListener("input", () => {
+    const query = sidebarFindInput.value.trim().toLowerCase();
+    document.querySelectorAll(".sidebar-nav .nav-item").forEach((btn) => {
+      const label = btn.textContent.trim().toLowerCase();
+      btn.hidden = Boolean(query) && !label.includes(query);
+    });
+  });
+}
+
+// Project search filters
+function handleProjectSearch(value) {
+  projectFilterQuery = value.trim().toLowerCase();
+  const homeSearch = document.querySelector("#project-search-input");
+  const projSearch = document.querySelector("#projects-filter-input");
+  if (homeSearch && homeSearch.value !== value) homeSearch.value = value;
+  if (projSearch && projSearch.value !== value) projSearch.value = value;
+  renderProjects();
+}
+
+document.querySelector("#project-search-input")?.addEventListener("input", (e) => handleProjectSearch(e.target.value));
+document.querySelector("#projects-filter-input")?.addEventListener("input", (e) => handleProjectSearch(e.target.value));
+
 /* ============================================================= */
-/* Overview Stats, Projects & Settings Rendering                 */
+/* Overview Stats, Visualizations, Projects, Drafts & Settings   */
 /* ============================================================= */
+function computeSuccessRate() {
+  if (savedAudits.length > 0) {
+    const passed = savedAudits.filter((a) => a.status === "completed" && a.policy_status === "passed").length;
+    return {
+      pct: Math.round((passed / savedAudits.length) * 100),
+      passed,
+      total: savedAudits.length,
+    };
+  }
+  if (report) {
+    const isPass = !report.policy_failed && !(report.errors || []).length;
+    return { pct: isPass ? 100 : 0, passed: isPass ? 1 : 0, total: 1 };
+  }
+  return null;
+}
+
 function renderOverviewStats() {
   const projCountEl = document.querySelector("#stat-projects-count");
   const projMetaEl = document.querySelector("#stat-projects-meta");
@@ -154,34 +202,116 @@ function renderOverviewStats() {
   const auditsMetaEl = document.querySelector("#stat-audits-meta");
   const findingsCountEl = document.querySelector("#stat-findings-count");
   const findingsMetaEl = document.querySelector("#stat-findings-meta");
+  const successRateEl = document.querySelector("#stat-success-rate");
+  const successMetaEl = document.querySelector("#stat-success-meta");
 
-  if (projCountEl) {
-    projCountEl.textContent = sessionUser ? String(userOrganizations.length) : "—";
-  }
+  if (projCountEl) projCountEl.textContent = sessionUser ? String(userOrganizations.length) : "—";
   if (projMetaEl) {
     projMetaEl.textContent = sessionUser
       ? `${userOrganizations.length} workspace${userOrganizations.length === 1 ? "" : "s"}`
       : "Sign in to sync";
   }
 
-  if (auditsCountEl) {
-    auditsCountEl.textContent = sessionUser ? String(savedAudits.length) : "—";
-  }
-  if (auditsMetaEl) {
-    auditsMetaEl.textContent = sessionUser ? "Saved runs" : "Requires sign in";
-  }
+  if (auditsCountEl) auditsCountEl.textContent = sessionUser ? String(savedAudits.length) : "—";
+  if (auditsMetaEl) auditsMetaEl.textContent = sessionUser ? "Persisted runs" : "Requires sign in";
 
   if (findingsCountEl && findingsMetaEl) {
     if (report && Array.isArray(report.findings)) {
       findingsCountEl.textContent = String(report.findings.length);
-      findingsMetaEl.textContent = `Current report (${report.status || "completed"})`;
+      findingsMetaEl.textContent = `Active report (${report.status || "completed"})`;
     } else if (savedAudits.length > 0) {
       findingsCountEl.textContent = String(savedAudits[0].findings_count ?? 0);
-      findingsMetaEl.textContent = `Last run: ${savedAudits[0].organization || "workspace"}`;
+      findingsMetaEl.textContent = `Latest: ${savedAudits[0].organization || "workspace"}`;
     } else {
       findingsCountEl.textContent = "—";
       findingsMetaEl.textContent = "No runs yet";
     }
+  }
+
+  const rate = computeSuccessRate();
+  if (successRateEl && successMetaEl) {
+    if (rate) {
+      successRateEl.textContent = `${rate.pct}%`;
+      successMetaEl.textContent = `${rate.passed} of ${rate.total} passed policy`;
+    } else {
+      successRateEl.textContent = "—";
+      successMetaEl.textContent = "Policy pass ratio";
+    }
+  }
+
+  // Recent Activity Highlight Card
+  const recentHighlight = document.querySelector("#home-recent-highlight");
+  if (recentHighlight) {
+    if (report) {
+      const count = (report.findings || []).length;
+      recentHighlight.innerHTML = `
+        <div class="preview-item-main">
+          <span class="preview-item-title">Active Analysis (${escapeHtml(report.status || "completed")})</span>
+          <span class="preview-item-meta">${escapeHtml(String(report.files_analyzed || 0))} file(s) · ${count} finding(s)</span>
+        </div>
+        <button type="button" class="btn-secondary" data-goto-report="1">Open Report</button>`;
+      recentHighlight.querySelector("[data-goto-report]")?.addEventListener("click", () => switchView("reports"));
+    } else if (savedAudits.length > 0) {
+      const latest = savedAudits[0];
+      recentHighlight.innerHTML = `
+        <div class="preview-item-main">
+          <span class="preview-item-title">${escapeHtml(latest.organization)}</span>
+          <span class="preview-item-meta">${escapeHtml(formatDate(latest.created_at))} · ${escapeHtml(String(latest.findings_count))} finding(s)</span>
+        </div>
+        <span class="status-pill ${latest.policy_status === "passed" ? "ok" : "warn"}">${escapeHtml(latest.policy_status)}</span>`;
+    } else {
+      recentHighlight.innerHTML = `<span class="empty-inline">No recent runs yet. Start a schema analysis to inspect results.</span>`;
+    }
+  }
+
+  renderVisualizations();
+}
+
+function renderVisualizations() {
+  const rate = computeSuccessRate();
+  const badgeEl = document.querySelector("#viz-success-badge");
+  const barEl = document.querySelector("#viz-success-bar");
+  const legendEl = document.querySelector("#viz-success-legend");
+
+  if (badgeEl && barEl && legendEl) {
+    if (rate) {
+      badgeEl.textContent = `${rate.pct}%`;
+      barEl.style.width = `${rate.pct}%`;
+      legendEl.innerHTML = `<span>Passed: ${rate.passed}</span><span>Total evaluated: ${rate.total}</span>`;
+    } else {
+      badgeEl.textContent = "—";
+      barEl.style.width = "0%";
+      legendEl.innerHTML = `<span>Run an audit or sign in to compute live pass/fail ratios.</span>`;
+    }
+  }
+
+  const riskBarsEl = document.querySelector("#viz-risk-bars");
+  const riskTotalEl = document.querySelector("#viz-risk-total");
+  if (riskBarsEl && riskTotalEl) {
+    if (!report || !Array.isArray(report.findings)) {
+      riskTotalEl.textContent = "0 findings";
+      riskBarsEl.innerHTML = `<p class="empty-inline">Analyze a manifest to view severity distribution.</p>`;
+      return;
+    }
+    const findings = report.findings;
+    riskTotalEl.textContent = `${findings.length} finding${findings.length === 1 ? "" : "s"}`;
+    const counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+    findings.forEach((f) => {
+      const key = (f.severity || "info").toLowerCase();
+      counts[key] = (counts[key] || 0) + 1;
+    });
+    const maxCount = Math.max(1, ...Object.values(counts));
+    riskBarsEl.innerHTML = Object.entries(counts)
+      .map(([sev, count]) => {
+        const width = Math.round((count / maxCount) * 100);
+        return `
+          <div class="risk-bar-row">
+            <span>${escapeHtml(sev)}</span>
+            <div class="risk-bar-track"><div class="risk-bar-fill ${escapeHtml(sev)}" style="width: ${width}%;"></div></div>
+            <span>${count}</span>
+          </div>`;
+      })
+      .join("");
   }
 }
 
@@ -193,7 +323,7 @@ function renderProjects() {
     const guestHtml = `
       <div class="card empty-state-card" style="grid-column: 1 / -1;">
         <h3>Sign in to manage projects</h3>
-        <p>Workspaces and saved audit histories are linked to your Schema Auditor account. You can still run immediate in-memory manifest analyses from Home.</p>
+        <p>Workspaces and saved audit histories are linked to your Schema Auditor account. You can still run immediate in-memory manifest analyses.</p>
         <div class="actions">
           <a class="login-button" href="auth.html">Sign in or Create Workspace</a>
           <button type="button" class="btn-secondary" id="guest-analyze-btn">Run In-Memory Audit</button>
@@ -201,38 +331,40 @@ function renderProjects() {
       </div>`;
     if (container) {
       container.innerHTML = guestHtml;
-      const guestBtn = container.querySelector("#guest-analyze-btn");
-      if (guestBtn) guestBtn.addEventListener("click", () => openAnalysisWorkflow());
+      container.querySelector("#guest-analyze-btn")?.addEventListener("click", () => openAnalysisWorkflow());
     }
     if (homePreview) {
-      homePreview.innerHTML = `<p class="empty-inline">Sign in to view your workspaces, or run an immediate in-memory audit above.</p>`;
+      homePreview.innerHTML = `<p class="empty-inline">Sign in to view your workspaces, or run an immediate in-memory audit.</p>`;
     }
     return;
   }
 
-  if (!userOrganizations.length) {
+  const filteredOrgs = projectFilterQuery
+    ? userOrganizations.filter((o) => (o.name || "").toLowerCase().includes(projectFilterQuery) || (o.slug || "").toLowerCase().includes(projectFilterQuery))
+    : userOrganizations;
+
+  if (!filteredOrgs.length) {
+    const emptyMsg = projectFilterQuery ? `No projects match "${escapeHtml(projectFilterQuery)}".` : "No workspaces linked to this account yet.";
     if (container) {
       container.innerHTML = `
         <div class="card empty-state-card" style="grid-column: 1 / -1;">
           <h3>No projects found</h3>
-          <p>Your account does not have any workspaces yet. Create a workspace via signup or start an audit from Home.</p>
+          <p>${emptyMsg}</p>
           <button type="button" class="btn-primary" id="empty-start-audit">+ Create New Project</button>
         </div>`;
-      const btn = container.querySelector("#empty-start-audit");
-      if (btn) btn.addEventListener("click", () => openAnalysisWorkflow());
+      container.querySelector("#empty-start-audit")?.addEventListener("click", () => openAnalysisWorkflow());
     }
     if (homePreview) {
-      homePreview.innerHTML = `<p class="empty-inline">No workspaces linked to this account yet.</p>`;
+      homePreview.innerHTML = `<p class="empty-inline">${emptyMsg}</p>`;
     }
     return;
   }
 
   if (homePreview) {
-    homePreview.innerHTML = userOrganizations
+    homePreview.innerHTML = filteredOrgs
       .slice(0, 4)
       .map((org) => {
-        const orgRuns = savedAudits.filter((a) => a.organization === org.name);
-        const latest = orgRuns[0];
+        const latest = savedAudits.find((a) => a.organization === org.name);
         const statusText = latest ? `${latest.status} · ${latest.findings_count} finding(s)` : "No audits yet";
         return `
           <div class="preview-item">
@@ -247,10 +379,9 @@ function renderProjects() {
   }
 
   if (container) {
-    container.innerHTML = userOrganizations
+    container.innerHTML = filteredOrgs
       .map((org) => {
-        const orgRuns = savedAudits.filter((a) => a.organization === org.name);
-        const latest = orgRuns[0];
+        const latest = savedAudits.find((a) => a.organization === org.name);
         const statusClass = latest
           ? latest.policy_status === "passed" && latest.status === "completed"
             ? "ok"
@@ -301,9 +432,65 @@ function renderProjects() {
   });
 }
 
+function renderDrafts() {
+  const draftsContainer = document.querySelector("#drafts-container");
+  if (!draftsContainer || !filesInput) return;
+  const files = [...(filesInput.files || [])];
+  if (!files.length) {
+    draftsContainer.innerHTML = `<p class="empty-inline">No manifest files are currently staged. Select files in Analysis or load the risk sample.</p>`;
+    return;
+  }
+  draftsContainer.innerHTML = `
+    <div class="preview-list">
+      ${files
+        .map(
+          (f) => `
+        <div class="preview-item">
+          <div class="preview-item-main">
+            <span class="preview-item-title">${escapeHtml(f.name)}</span>
+            <span class="preview-item-meta">${Math.ceil(f.size / 1024)} KB · ${escapeHtml(f.type || "application/json")}</span>
+          </div>
+          <button type="button" class="btn-primary" data-goto-analysis="1">Analyze</button>
+        </div>`
+        )
+        .join("")}
+    </div>`;
+  draftsContainer.querySelectorAll("[data-goto-analysis]").forEach((btn) => {
+    btn.addEventListener("click", () => openAnalysisWorkflow());
+  });
+}
+
+function applyTheme(theme) {
+  const normalized = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = normalized;
+  try {
+    localStorage.setItem("schema_auditor_theme", normalized);
+  } catch (_) {}
+  window.dispatchEvent(new CustomEvent("schema-auditor:theme-change", { detail: { theme: normalized } }));
+}
+
+(() => {
+  let savedTheme = "dark";
+  try {
+    savedTheme = localStorage.getItem("schema_auditor_theme") || "dark";
+  } catch (_) {}
+  applyTheme(savedTheme);
+})();
+
 function renderSettings() {
   const container = document.querySelector("#settings-content");
   if (!container) return;
+
+  const currentTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  const appearanceCard = `
+    <article class="card info-card">
+      <h2>Appearance</h2>
+      <p>Switch between the Deep Forest dark theme and Honeydew light theme.</p>
+      <div class="actions" style="margin-top: 16px;">
+        <button type="button" class="${currentTheme === "dark" ? "btn-primary" : "btn-secondary"}" data-set-theme="dark">Dark Forest</button>
+        <button type="button" class="${currentTheme === "light" ? "btn-primary" : "btn-secondary"}" data-set-theme="light">Light Honeydew</button>
+      </div>
+    </article>`;
 
   if (!sessionUser) {
     container.innerHTML = `
@@ -314,32 +501,37 @@ function renderSettings() {
           <a class="login-button" href="auth.html">Sign in</a>
           <a class="btn-secondary" href="auth.html#signup" style="text-decoration:none;">Create Workspace</a>
         </div>
-      </article>`;
-    return;
+      </article>
+      ${appearanceCard}`;
+  } else {
+    container.innerHTML = `
+      <article class="card info-card">
+        <h2>Account Profile</h2>
+        <div class="project-meta-list" style="margin-top: 12px;">
+          <div class="project-meta-row"><span>Display Name</span><span>${escapeHtml(sessionUser.display_name || "—")}</span></div>
+          <div class="project-meta-row"><span>Email</span><span>${escapeHtml(sessionUser.email)}</span></div>
+          <div class="project-meta-row"><span>Role</span><span>${escapeHtml(sessionUser.role || "member")}</span></div>
+          <div class="project-meta-row"><span>Account Status</span><span>${escapeHtml(sessionUser.status || "active")}</span></div>
+        </div>
+      </article>
+      <article class="card info-card">
+        <h2>Session Management</h2>
+        <p>End your current authenticated session on this browser.</p>
+        <div class="actions" style="margin-top: 16px;">
+          <button type="button" class="btn-secondary" id="settings-logout-btn">Sign out</button>
+        </div>
+      </article>
+      ${appearanceCard}`;
+
+    document.querySelector("#settings-logout-btn")?.addEventListener("click", handleLogout);
   }
 
-  container.innerHTML = `
-    <article class="card info-card">
-      <h2>Account Profile</h2>
-      <div class="project-meta-list" style="margin-top: 12px;">
-        <div class="project-meta-row"><span>Display Name</span><span>${escapeHtml(sessionUser.display_name || "—")}</span></div>
-        <div class="project-meta-row"><span>Email</span><span>${escapeHtml(sessionUser.email)}</span></div>
-        <div class="project-meta-row"><span>Role</span><span>${escapeHtml(sessionUser.role || "member")}</span></div>
-        <div class="project-meta-row"><span>Account Status</span><span>${escapeHtml(sessionUser.status || "active")}</span></div>
-      </div>
-    </article>
-    <article class="card info-card">
-      <h2>Session Management</h2>
-      <p>End your current authenticated session on this browser.</p>
-      <div class="actions" style="margin-top: 16px;">
-        <button type="button" class="btn-secondary" id="settings-logout-btn">Sign out</button>
-      </div>
-    </article>`;
-
-  const settingsLogoutBtn = document.querySelector("#settings-logout-btn");
-  if (settingsLogoutBtn) {
-    settingsLogoutBtn.addEventListener("click", handleLogout);
-  }
+  container.querySelectorAll("[data-set-theme]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyTheme(btn.dataset.setTheme);
+      renderSettings();
+    });
+  });
 }
 
 /* ============================================================= */
@@ -425,7 +617,7 @@ function renderFindings() {
       </details>`
         )
         .join("")
-    : "<p class=\"empty-inline\">No findings match the selected filters.</p>";
+    : `<p class="empty-inline">No findings match the selected filters.</p>`;
 }
 
 /* ============================================================= */
@@ -436,12 +628,19 @@ if (filesInput) {
 }
 
 const analyzeBtn = document.querySelector("#analyze");
+function setAnalyzingState(isBusy) {
+  if (!analyzeBtn) return;
+  analyzeBtn.disabled = isBusy;
+  analyzeBtn.textContent = isBusy ? "Analyzing…" : "Run audit";
+}
+
 if (analyzeBtn) {
   analyzeBtn.addEventListener("click", async () => {
     if (!filesInput.files.length) return setMessage("Choose at least one supported file.", true);
     const form = new FormData();
     [...filesInput.files].forEach((f) => form.append("files", f));
     setMessage("Analyzing uploaded manifests…");
+    setAnalyzingState(true);
     try {
       const response = await fetch(`${API_URL}/api/audits`, { method: "POST", body: form });
       report = await response.json();
@@ -451,10 +650,11 @@ if (analyzeBtn) {
       switchView("reports");
     } catch (err) {
       setMessage(err.message || "Could not reach the API.", true);
+    } finally {
+      setAnalyzingState(false);
     }
   });
 
-  // Capture-phase handler when authenticated (uses tenant-scoped /api/product/audits)
   analyzeBtn.addEventListener(
     "click",
     async (event) => {
@@ -466,6 +666,7 @@ if (analyzeBtn) {
       const form = new FormData();
       [...filesInput.files].forEach((f) => form.append("files", f));
       setMessage("Analyzing uploaded manifests…");
+      setAnalyzingState(true);
       try {
         const response = await fetch(`${API_URL}/api/product/audits?organization_id=${encodeURIComponent(org)}`, {
           method: "POST",
@@ -481,6 +682,8 @@ if (analyzeBtn) {
         switchView("reports");
       } catch (error) {
         setMessage(error.message || "Could not reach the API.", true);
+      } finally {
+        setAnalyzingState(false);
       }
     },
     true
@@ -506,16 +709,14 @@ function loadRiskSample() {
   setMessage("Sample loaded. Run audit to analyze it with the backend.");
 }
 
-const sampleBtn = document.querySelector("#sample");
-if (sampleBtn) sampleBtn.addEventListener("click", loadRiskSample);
-
-const helpSampleBtn = document.querySelector("#help-load-sample-btn");
-if (helpSampleBtn) {
-  helpSampleBtn.addEventListener("click", () => {
-    loadRiskSample();
-    openAnalysisWorkflow();
-  });
-}
+document.querySelector("#sample")?.addEventListener("click", loadRiskSample);
+document.querySelector("#help-load-sample-btn")?.addEventListener("click", () => {
+  loadRiskSample();
+  openAnalysisWorkflow();
+});
+document.querySelector("#drafts-stage-sample-btn")?.addEventListener("click", () => {
+  loadRiskSample();
+});
 
 document.querySelector("#severity")?.addEventListener("change", renderFindings);
 document.querySelector("#rule")?.addEventListener("change", renderFindings);
@@ -568,10 +769,8 @@ async function loadHistory() {
       : '<p class="empty-inline">No saved audits yet.</p>';
   }
 
-  const reportsHistorySection = document.querySelector("#reports-history-section");
   const reportsHistoryWrap = document.querySelector("#reports-history-table-wrap");
-  if (reportsHistorySection && reportsHistoryWrap) {
-    reportsHistorySection.hidden = false;
+  if (reportsHistoryWrap) {
     reportsHistoryWrap.innerHTML = savedAudits.length
       ? `
         <table class="data-table">
@@ -628,9 +827,14 @@ async function loadAccount() {
       return;
     }
 
+    const displayLabel = sessionUser.display_name || sessionUser.email;
+    const welcomeSub = document.querySelector("#home-welcome-sub");
+    if (welcomeSub) {
+      welcomeSub.textContent = `Welcome back, ${displayLabel}. Inspect declarative MongoDB migration manifests for lock hazards and policy violations.`;
+    }
+
     const accountEl = document.querySelector("#account");
     if (accountEl) {
-      const displayLabel = sessionUser.display_name || sessionUser.email;
       accountEl.innerHTML = `
         <span class="account-user-pill">Signed in as <strong>${escapeHtml(displayLabel)}</strong></span>
         <a id="logout" class="logout-link" href="#">Sign out</a>`;
@@ -652,7 +856,6 @@ async function loadAccount() {
     renderOverviewStats();
     renderProjects();
     renderSettings();
-    setMessage("Could not load your saved workspace.", true);
   }
 }
 

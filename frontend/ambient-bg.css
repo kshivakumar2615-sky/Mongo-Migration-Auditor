@@ -1,0 +1,236 @@
+/* ========================================================================== */
+/* Schema Auditor — Interactive Ambient Background Layer                      */
+/* Palette: Deep Forest #07130D, Forest #10291C, Emerald #1C7549,             */
+/*          Luminous #36D982, Honeydew #F3F5EF, Sage #A8B9AB                  */
+/* ========================================================================== */
+
+#ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+  contain: layout style paint;
+}
+
+/* Subtle technical grid */
+.ambient-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(54, 217, 130, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(54, 217, 130, 0.05) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
+}
+
+/* Subtle SVG circuit & schema-node connections */
+.ambient-circuits {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.22;
+}
+
+/* Layered ambient emerald light sources */
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(78px);
+  will-change: transform;
+}
+
+.ambient-orb.orb-a {
+  width: 560px;
+  height: 560px;
+  top: -10%;
+  left: 10%;
+  background: radial-gradient(circle, rgba(28, 117, 73, 0.34) 0%, rgba(16, 41, 28, 0.12) 55%, transparent 75%);
+}
+
+.ambient-orb.orb-b {
+  width: 600px;
+  height: 600px;
+  bottom: -14%;
+  right: 6%;
+  background: radial-gradient(circle, rgba(54, 217, 130, 0.22) 0%, rgba(16, 41, 28, 0.1) 55%, transparent 75%);
+}
+
+.ambient-orb.orb-c {
+  width: 420px;
+  height: 420px;
+  top: 42%;
+  left: 55%;
+  background: radial-gradient(circle, rgba(54, 217, 130, 0.12) 0%, transparent 70%);
+}
+
+/* Localized cursor-following emerald glow */
+.ambient-cursor-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(54, 217, 130, 0.24) 0%,
+    rgba(28, 117, 73, 0.12) 38%,
+    rgba(16, 41, 28, 0.04) 62%,
+    transparent 76%
+  );
+  filter: blur(26px);
+  opacity: 0;
+  transform: translate3d(-50%, -50%, 0);
+  transition: opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+#ambient-bg.has-pointer .ambient-cursor-glow {
+  opacity: 1;
+}
+
+/* Floating luminous glass data blocks */
+.ambient-block {
+  --prox: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    rgba(28, 117, 73, calc(0.24 + var(--prox) * 0.32)) 0%,
+    rgba(16, 41, 28, calc(0.36 + var(--prox) * 0.24)) 55%,
+    rgba(7, 19, 13, calc(0.42 + var(--prox) * 0.18)) 100%
+  );
+  border: 1px solid rgba(54, 217, 130, calc(0.28 + var(--prox) * 0.56));
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.32),
+    0 0 calc(18px + var(--prox) * 34px) rgba(54, 217, 130, calc(0.14 + var(--prox) * 0.34)),
+    inset 0 1px 0 rgba(243, 245, 239, calc(0.12 + var(--prox) * 0.24));
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: rgba(220, 231, 220, calc(0.45 + var(--prox) * 0.5));
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  will-change: transform;
+}
+
+/* Subtle glass reflection */
+.ambient-block::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(
+    125deg,
+    rgba(243, 245, 239, calc(0.08 + var(--prox) * 0.16)) 0%,
+    rgba(54, 217, 130, calc(0.05 + var(--prox) * 0.14)) 35%,
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.ambient-block.is-follower {
+  border-color: rgba(243, 245, 239, calc(0.24 + var(--prox) * 0.45));
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.28),
+    0 0 calc(16px + var(--prox) * 28px) rgba(54, 217, 130, calc(0.16 + var(--prox) * 0.28)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.ambient-block svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  opacity: 0.9;
+  flex-shrink: 0;
+}
+
+/* Small floating particles */
+.ambient-particle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 2px;
+  background: rgba(54, 217, 130, 0.55);
+  box-shadow: 0 0 10px rgba(54, 217, 130, 0.45);
+  will-change: transform;
+}
+
+/* Light theme adaptation */
+#ambient-bg.ambient-light .ambient-grid {
+  background-image:
+    linear-gradient(to right, rgba(28, 117, 73, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 117, 73, 0.07) 1px, transparent 1px);
+}
+
+#ambient-bg.ambient-light .ambient-circuits {
+  opacity: 0.24;
+}
+
+#ambient-bg.ambient-light .ambient-orb.orb-a,
+#ambient-bg.ambient-light .ambient-orb.orb-b,
+#ambient-bg.ambient-light .ambient-orb.orb-c {
+  opacity: 0.45;
+}
+
+#ambient-bg.ambient-light .ambient-cursor-glow {
+  background: radial-gradient(
+    circle,
+    rgba(28, 117, 73, 0.16) 0%,
+    rgba(54, 217, 130, 0.08) 45%,
+    transparent 74%
+  );
+}
+
+#ambient-bg.ambient-light .ambient-block {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, calc(0.68 + var(--prox) * 0.24)) 0%,
+    rgba(243, 245, 239, calc(0.55 + var(--prox) * 0.22)) 100%
+  );
+  border-color: rgba(28, 117, 73, calc(0.24 + var(--prox) * 0.48));
+  box-shadow:
+    0 8px 22px rgba(7, 19, 13, 0.08),
+    0 0 calc(14px + var(--prox) * 24px) rgba(28, 117, 73, calc(0.08 + var(--prox) * 0.22));
+  color: rgba(28, 117, 73, calc(0.62 + var(--prox) * 0.35));
+}
+
+#ambient-bg.ambient-light .ambient-particle {
+  background: rgba(28, 117, 73, 0.38);
+  box-shadow: 0 0 8px rgba(28, 117, 73, 0.28);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .ambient-cursor-glow,
+  .ambient-circuits {
+    display: none;
+  }
+  .ambient-block {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-cursor-glow {
+    display: none;
+  }
+  .ambient-block,
+  .ambient-particle,
+  .ambient-orb {
+    transition: none !important;
+  }
+}

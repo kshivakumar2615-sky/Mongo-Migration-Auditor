@@ -74,6 +74,8 @@ body {
 
 /* Main Split-Screen Container */
 .auth-page {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   width: 100%;
