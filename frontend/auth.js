@@ -17,6 +17,8 @@
   const loginTab = document.querySelector('#login-tab');
   const signupTab = document.querySelector('#signup-tab');
   const adminTab = document.querySelector('#admin-tab');
+  const jellyIndicator = document.querySelector('.tab-jelly-indicator');
+  const formScroll = document.querySelector('#auth-form-scroll');
 
   const headingEl = document.querySelector('#form-heading');
   const subheadingEl = document.querySelector('#form-subheading');
@@ -50,9 +52,42 @@
   }
 
   /**
+   * Position the soft-white jelly indicator under the active tab
+   */
+  let jellyTimer = null;
+  function updateJellyIndicator(withStretch = false) {
+    if (!jellyIndicator) return;
+    const activeTab = document.querySelector('.auth-tabs .tab-btn.active');
+    if (!activeTab) return;
+    const left = activeTab.offsetLeft;
+    const width = activeTab.offsetWidth;
+    jellyIndicator.style.width = `${width}px`;
+
+    if (withStretch && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      jellyIndicator.classList.add('is-stretching');
+      jellyIndicator.style.transform = `translateX(${left}px) scaleX(1.06) scaleY(0.94)`;
+      clearTimeout(jellyTimer);
+      jellyTimer = setTimeout(() => {
+        jellyIndicator.style.transform = `translateX(${left}px) scaleX(1) scaleY(1)`;
+        jellyIndicator.classList.remove('is-stretching');
+      }, 140);
+    } else {
+      jellyIndicator.style.transform = `translateX(${left}px) scaleX(1) scaleY(1)`;
+    }
+  }
+
+  function triggerStepTransition(element) {
+    if (!element) return;
+    element.classList.remove('is-step-entering');
+    void element.offsetWidth;
+    element.classList.add('is-step-entering');
+  }
+
+  /**
    * Set authentication mode (login, signup, admin)
    */
   function setMode(mode) {
+    const modeChanged = currentMode !== mode;
     currentMode = mode;
     setMessage('');
 
@@ -62,6 +97,9 @@
     // Toggle forms
     if (loginForm) loginForm.hidden = isSignup;
     if (signupForm) signupForm.hidden = !isSignup;
+
+    // Reset internal scroll position without shifting outer container
+    if (formScroll) formScroll.scrollTop = 0;
 
     // Toggle tabs
     if (loginTab) {
@@ -75,6 +113,12 @@
     if (adminTab) {
       adminTab.classList.toggle('active', isAdmin);
       adminTab.setAttribute('aria-selected', isAdmin);
+    }
+
+    updateJellyIndicator(modeChanged);
+    if (modeChanged) {
+      triggerStepTransition(document.querySelector('.auth-heading-area'));
+      triggerStepTransition(isSignup ? signupForm : loginForm);
     }
 
     // Dynamic titles and button labels
@@ -315,5 +359,10 @@
     setMode('admin');
   } else {
     setMode('login');
+  }
+
+  window.addEventListener('resize', updateJellyIndicator, { passive: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(updateJellyIndicator);
   }
 })();

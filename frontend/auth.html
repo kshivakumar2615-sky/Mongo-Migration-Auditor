@@ -26,6 +26,7 @@
 
         <!-- Mode Switcher Tabs -->
         <nav class="auth-tabs" aria-label="Authentication modes">
+          <span class="tab-jelly-indicator" aria-hidden="true"></span>
           <button type="button" id="login-tab" class="tab-btn active" role="tab" aria-selected="true" aria-controls="login">Sign in</button>
           <button type="button" id="signup-tab" class="tab-btn" role="tab" aria-selected="false" aria-controls="signup">Create account</button>
           <button type="button" id="admin-tab" class="tab-btn" role="tab" aria-selected="false">Admin sign in</button>
@@ -39,6 +40,9 @@
 
         <!-- Alert / Status Banner -->
         <div id="auth-message" role="status" aria-live="polite"></div>
+
+        <!-- Scrollable Internal Form Container (Fixed Outer Frame) -->
+        <div class="auth-form-scroll" id="auth-form-scroll">
 
         <!-- 1. LOGIN FORM -->
         <form id="login" class="auth-form" autocomplete="off" novalidate>
@@ -254,6 +258,7 @@
             </p>
           </footer>
         </form>
+        </div>
       </div>
     </main>
 

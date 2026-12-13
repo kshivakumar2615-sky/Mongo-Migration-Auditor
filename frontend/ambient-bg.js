@@ -1,7 +1,9 @@
 /**
- * Schema Auditor — Interactive Ambient Background Engine
- * Continuous elliptical/curved orbital motion, strong distance-based cursor
- * repulsion & follower physics, neighbor ripple displacement, and emerald bloom.
+ * Schema Auditor — Data Migration in Motion (Interactive Ambient Background)
+ * Normal state: Continuous streams of translucent data blocks migrating between
+ * source and target schema structures.
+ * Cursor interaction: Scatters blocks, bends streams, tilts & illuminates units,
+ * ripples neighbors, then smoothly recovers back to migration trajectories.
  */
 (() => {
   if (typeof window === "undefined" || typeof document === "undefined") return;
@@ -38,109 +40,145 @@
   window.addEventListener("schema-auditor:theme-change", syncTheme);
   syncTheme();
 
+  // Source -> Target database schema migration lanes (subtle SVG backdrop)
   root.innerHTML = `
     <div class="ambient-grid"></div>
-    <svg class="ambient-circuits" viewBox="0 0 1440 900" preserveAspectRatio="none">
+    <svg class="ambient-migration-lanes" viewBox="0 0 1440 900" preserveAspectRatio="none">
       <g stroke="#36D982" stroke-width="1" fill="none">
-        <path d="M90 160 H320 L375 215 H640" stroke-opacity="0.4" />
-        <circle cx="90" cy="160" r="3" fill="#36D982" fill-opacity="0.55" />
-        <circle cx="640" cy="215" r="3" fill="#36D982" fill-opacity="0.55" />
-        <path d="M1350 690 H1090 L1030 630 H810" stroke-opacity="0.35" />
-        <circle cx="1350" cy="690" r="3" fill="#36D982" fill-opacity="0.5" />
-        <circle cx="810" cy="630" r="3" fill="#36D982" fill-opacity="0.5" />
-        <path d="M220 740 H430 L475 695 H610" stroke-opacity="0.28" />
-        <circle cx="610" cy="695" r="2.5" fill="#A8B9AB" fill-opacity="0.5" />
+        <!-- Source DB cluster hint (left) -->
+        <ellipse cx="72" cy="170" rx="26" ry="9" stroke-opacity="0.45" />
+        <path d="M46 170v32c0 5 11.6 9 26 9s26-4 26-9v-32" stroke-opacity="0.35" />
+        <ellipse cx="72" cy="460" rx="26" ry="9" stroke-opacity="0.4" />
+        <path d="M46 460v32c0 5 11.6 9 26 9s26-4 26-9v-32" stroke-opacity="0.3" />
+        <!-- Target DB cluster hint (right) -->
+        <ellipse cx="1368" cy="240" rx="26" ry="9" stroke-opacity="0.45" />
+        <path d="M1342 240v32c0 5 11.6 9 26 9s26-4 26-9v-32" stroke-opacity="0.35" />
+        <ellipse cx="1368" cy="640" rx="26" ry="9" stroke-opacity="0.45" />
+        <path d="M1342 640v32c0 5 11.6 9 26 9s26-4 26-9v-32" stroke-opacity="0.35" />
+        <!-- Curved migration stream guides -->
+        <path d="M98 180 C 420 120, 960 290, 1342 245" stroke-opacity="0.32" stroke-dasharray="6 8" />
+        <path d="M98 310 C 480 360, 920 260, 1342 350" stroke-opacity="0.24" stroke-dasharray="5 9" />
+        <path d="M98 475 C 460 420, 980 560, 1342 500" stroke-opacity="0.3" stroke-dasharray="6 8" />
+        <path d="M98 630 C 440 700, 960 590, 1342 650" stroke-opacity="0.28" stroke-dasharray="5 8" />
+        <path d="M98 765 C 520 730, 920 810, 1342 760" stroke-opacity="0.22" stroke-dasharray="4 10" />
       </g>
     </svg>
     <div class="ambient-orb orb-a"></div>
     <div class="ambient-orb orb-b"></div>
-    <div class="ambient-orb orb-c"></div>
+    <div class="ambient-distant-layer"></div>
     <div class="ambient-cursor-glow"></div>
   `;
 
+  const distantLayer = root.querySelector(".ambient-distant-layer");
   const cursorGlow = root.querySelector(".ambient-cursor-glow");
+
+  // Distant far-background tiny glowing data blocks (depth & shimmering ecosystem)
+  const distantCount = isTouchOrMobile ? 12 : 28;
+  const distantBlocks = Array.from({ length: distantCount }, (_, i) => {
+    const el = document.createElement("span");
+    const w = 14 + (i % 4) * 4;
+    const h = 8 + (i % 3) * 2;
+    el.className = "ambient-distant-block";
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    distantLayer.appendChild(el);
+    return {
+      el,
+      w,
+      progress: ((i * 0.173) % 1),
+      yFrac: 0.06 + ((i * 0.137) % 0.88),
+      speed: 7 + (i % 5) * 2.2,
+      dir: i % 3 === 0 ? -1 : 1,
+      baseOpacity: 0.16 + (i % 4) * 0.055,
+      shimmerSpeed: 0.45 + (i % 5) * 0.18,
+      phase: i * 1.41,
+    };
+  });
 
   const DB_SVG = `<svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"></path></svg>`;
   const NODE_SVG = `<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"></circle><circle cx="18" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M8.2 10.8l7.4-3.6M8.2 13.2l7.4 3.6"></path></svg>`;
 
-  const BLOCK_SPECS = [
-    { x: 0.14, y: 0.16, w: 84, h: 44, depth: 1.0, mode: "repel", label: "{ }", rx: 34, ry: 22, sx: 0.28, sy: 0.21, dir: 1, opacity: 0.92 },
-    { x: 0.78, y: 0.15, w: 96, h: 48, depth: 1.15, mode: "repel", html: `${DB_SVG}<span>db</span>`, rx: 40, ry: 26, sx: 0.22, sy: 0.30, dir: -1, opacity: 0.9 },
-    { x: 0.87, y: 0.42, w: 66, h: 36, depth: 0.85, mode: "follow", label: "</>", rx: 28, ry: 32, sx: 0.26, sy: 0.18, dir: 1, opacity: 0.84 },
-    { x: 0.20, y: 0.76, w: 88, h: 44, depth: 1.05, mode: "repel", html: `${NODE_SVG}<span>idx</span>`, rx: 38, ry: 24, sx: 0.24, sy: 0.27, dir: -1, opacity: 0.88 },
-    { x: 0.74, y: 0.79, w: 108, h: 52, depth: 1.25, mode: "repel", label: "_id", rx: 42, ry: 28, sx: 0.19, sy: 0.25, dir: 1, opacity: 0.88 },
-    { x: 0.46, y: 0.12, w: 58, h: 32, depth: 0.7, mode: "follow", label: "v1", rx: 30, ry: 18, sx: 0.31, sy: 0.22, dir: -1, opacity: 0.78 },
-    { x: 0.54, y: 0.84, w: 72, h: 38, depth: 0.9, mode: "repel", label: "ops[]", rx: 36, ry: 20, sx: 0.25, sy: 0.29, dir: 1, opacity: 0.82 },
-    { x: 0.09, y: 0.46, w: 60, h: 34, depth: 0.75, mode: "repel", label: "", rx: 26, ry: 30, sx: 0.20, sy: 0.24, dir: -1, opacity: 0.74 },
-    { x: 0.63, y: 0.33, w: 52, h: 28, depth: 0.65, mode: "repel", label: "", rx: 24, ry: 22, sx: 0.33, sy: 0.19, dir: 1, opacity: 0.72 },
-    { x: 0.33, y: 0.28, w: 70, h: 36, depth: 0.95, mode: "repel", label: "json", rx: 32, ry: 26, sx: 0.21, sy: 0.26, dir: -1, opacity: 0.8 },
-    { x: 0.89, y: 0.68, w: 64, h: 34, depth: 0.8, mode: "follow", label: "", rx: 28, ry: 24, sx: 0.27, sy: 0.20, dir: 1, opacity: 0.78 },
-    { x: 0.38, y: 0.64, w: 78, h: 40, depth: 1.0, mode: "repel", html: DB_SVG, rx: 36, ry: 28, sx: 0.23, sy: 0.24, dir: 1, opacity: 0.82 },
-    { x: 0.28, y: 0.48, w: 48, h: 26, depth: 0.6, mode: "repel", label: "", rx: 22, ry: 18, sx: 0.30, sy: 0.28, dir: -1, opacity: 0.68 },
-    { x: 0.68, y: 0.54, w: 56, h: 30, depth: 0.75, mode: "repel", label: "rule", rx: 28, ry: 22, sx: 0.26, sy: 0.21, dir: -1, opacity: 0.76 },
-    { x: 0.50, y: 0.42, w: 44, h: 24, depth: 0.55, mode: "follow", label: "", rx: 24, ry: 20, sx: 0.34, sy: 0.25, dir: 1, opacity: 0.65 },
-    { x: 0.16, y: 0.88, w: 62, h: 34, depth: 0.85, mode: "repel", label: "", rx: 30, ry: 18, sx: 0.22, sy: 0.28, dir: 1, opacity: 0.75 },
-    { x: 0.58, y: 0.20, w: 68, h: 36, depth: 0.9, mode: "repel", html: NODE_SVG, rx: 34, ry: 24, sx: 0.24, sy: 0.22, dir: -1, opacity: 0.8 },
-    { x: 0.93, y: 0.24, w: 50, h: 28, depth: 0.65, mode: "repel", label: "", rx: 20, ry: 26, sx: 0.29, sy: 0.23, dir: 1, opacity: 0.7 },
-    { x: 0.42, y: 0.90, w: 54, h: 30, depth: 0.7, mode: "repel", label: "", rx: 26, ry: 16, sx: 0.28, sy: 0.20, dir: -1, opacity: 0.72 },
-    { x: 0.07, y: 0.26, w: 58, h: 32, depth: 0.8, mode: "repel", label: "{}", rx: 24, ry: 24, sx: 0.25, sy: 0.26, dir: 1, opacity: 0.76 },
+  // Migration streams: laneY (viewport fraction), speed (px/s), dir (1=L->R, -1=R->L), waveAmp, depth
+  const STREAMS = [
+    { y: 0.13, speed: 46, dir: 1, waveAmp: 18, depth: 0.95 },
+    { y: 0.27, speed: 34, dir: 1, waveAmp: 22, depth: 0.75 },
+    { y: 0.41, speed: 58, dir: 1, waveAmp: 16, depth: 1.15 },
+    { y: 0.56, speed: 38, dir: -1, waveAmp: 20, depth: 0.85 },
+    { y: 0.71, speed: 52, dir: 1, waveAmp: 18, depth: 1.05 },
+    { y: 0.85, speed: 30, dir: -1, waveAmp: 14, depth: 0.65 },
   ];
 
-  const activeSpecs = isTouchOrMobile ? BLOCK_SPECS.slice(0, 8) : BLOCK_SPECS;
+  const UNIT_TEMPLATES = [
+    { w: 94, h: 42, html: `${DB_SVG}<span>coll</span>`, paired: true },
+    { w: 68, h: 34, label: "{ }", paired: false },
+    { w: 82, h: 38, html: `${NODE_SVG}<span>idx</span>`, paired: false },
+    { w: 58, h: 30, label: "_id", paired: false },
+    { w: 104, h: 44, label: "v1 -> v2", paired: true },
+    { w: 72, h: 34, label: "ops[]", paired: false },
+    { w: 64, h: 32, label: "</>", paired: false },
+    { w: 86, h: 40, html: DB_SVG, paired: false },
+    { w: 52, h: 28, label: "doc", paired: false },
+    { w: 76, h: 36, label: "rule", paired: false },
+    { w: 46, h: 24, label: "", paired: false },
+    { w: 62, h: 30, label: "json", paired: false },
+    { w: 90, h: 40, label: "schema", paired: true },
+  ];
 
-  const blocks = activeSpecs.map((spec, idx) => {
+  const totalBlocks = isTouchOrMobile ? 10 : 26;
+  const blocks = Array.from({ length: totalBlocks }, (_, idx) => {
+    const stream = STREAMS[idx % STREAMS.length];
+    const tpl = UNIT_TEMPLATES[idx % UNIT_TEMPLATES.length];
     const el = document.createElement("div");
-    el.className = `ambient-block${spec.mode === "follow" ? " is-follower" : ""}`;
-    el.style.width = `${spec.w}px`;
-    el.style.height = `${spec.h}px`;
-    el.style.opacity = String(spec.opacity);
-    if (spec.html) el.innerHTML = spec.html;
-    else if (spec.label) el.textContent = spec.label;
+    const cls = ["ambient-block"];
+    if (stream.dir < 0) cls.push("dir-left");
+    if (tpl.paired) cls.push("is-paired");
+    el.className = cls.join(" ");
+    el.style.width = `${tpl.w}px`;
+    el.style.height = `${tpl.h}px`;
+    el.style.opacity = String((0.58 + (stream.depth - 0.6) * 0.45).toFixed(2));
+    if (tpl.html) el.innerHTML = tpl.html;
+    else if (tpl.label) el.textContent = tpl.label;
     root.appendChild(el);
+
+    const perLaneIdx = Math.floor(idx / STREAMS.length);
+    const laneCount = Math.ceil(totalBlocks / STREAMS.length);
+    const startProgress = (perLaneIdx + (idx % 3) * 0.14) / laneCount;
 
     return {
       el,
-      spec,
+      stream,
+      w: tpl.w,
+      h: tpl.h,
+      progress: startProgress % 1,
+      speed: stream.speed * (0.85 + (idx % 4) * 0.1),
       ox: 0,
       oy: 0,
       vx: 0,
       vy: 0,
+      rot: 0,
+      vrot: 0,
       prox: 0,
       curX: 0,
       curY: 0,
-      phase: idx * 1.13,
-    };
-  });
-
-  const particleCount = isTouchOrMobile ? 6 : 14;
-  const particles = Array.from({ length: particleCount }, (_, i) => {
-    const el = document.createElement("span");
-    const size = 3 + (i % 3);
-    el.className = "ambient-particle";
-    el.style.width = `${size}px`;
-    el.style.height = `${size}px`;
-    el.style.opacity = String(0.35 + (i % 4) * 0.14);
-    root.appendChild(el);
-    return {
-      el,
-      rx: 0.08 + ((i * 0.11) % 0.84),
-      ry: 0.1 + ((i * 0.17) % 0.8),
-      phase: i * 1.6,
-      speed: 0.24 + (i % 4) * 0.08,
+      phase: idx * 0.95,
     };
   });
 
   function positionStatic() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    blocks.forEach((b) => {
-      const bx = b.spec.x * vw - b.spec.w / 2;
-      const by = b.spec.y * vh - b.spec.h / 2;
-      b.el.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`;
-    });
-    particles.forEach((p) => {
-      p.el.style.transform = `translate3d(${(p.rx * vw).toFixed(1)}px, ${(p.ry * vh).toFixed(1)}px, 0)`;
-    });
+    const span = vw + 240;
+    for (const d of distantBlocks) {
+      const dx = d.progress * span - 120;
+      const dy = d.yFrac * vh;
+      d.el.style.opacity = String(d.baseOpacity);
+      d.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    }
+    for (const b of blocks) {
+      const x = b.progress * span - 120;
+      const y = b.stream.y * vh - b.h / 2;
+      b.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    }
   }
 
   positionStatic();
@@ -186,101 +224,85 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
     const t = now * 0.001;
+    const span = vw + 260;
 
     if (!isTouchOrMobile && cursorGlow) {
-      glowPos.x += (pointer.x - glowPos.x) * 0.14;
-      glowPos.y += (pointer.y - glowPos.y) * 0.14;
+      glowPos.x += (pointer.x - glowPos.x) * 0.16;
+      glowPos.y += (pointer.y - glowPos.y) * 0.16;
       cursorGlow.style.transform = `translate3d(${glowPos.x.toFixed(1)}px, ${glowPos.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
     }
 
     const normPx = pointer.active ? pointer.x / vw - 0.5 : 0;
     const normPy = pointer.active ? pointer.y / vh - 0.5 : 0;
 
-    // Pass 1: orbital motion + cursor repulsion / follow
+    // Distant layer: very slow independent migration + gentle shimmer (no cursor scattering)
+    for (const d of distantBlocks) {
+      d.progress = (d.progress + (d.dir * d.speed * dt) / span + 1) % 1;
+      const dx = d.progress * span - 130;
+      const dy = d.yFrac * vh + Math.sin(t * 0.25 + d.phase) * 6;
+      const shimmer = 0.5 + 0.5 * Math.sin(t * d.shimmerSpeed + d.phase);
+      d.el.style.opacity = (d.baseOpacity * (0.65 + shimmer * 0.65)).toFixed(3);
+      d.el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+    }
+
+    // Pass 1: Continuous migration flow + smooth black-hole repulsion
+    const approachRate = 1 - Math.exp(-5.5 * dt);
+    const recoverRate = 1 - Math.exp(-2.4 * dt);
+    const rotRate = 1 - Math.exp(-4.2 * dt);
+    const proxRate = 1 - Math.exp(-6.0 * dt);
+
     for (const b of blocks) {
-      const baseX = b.spec.x * vw - b.spec.w / 2;
-      const baseY = b.spec.y * vh - b.spec.h / 2;
+      b.progress = (b.progress + (b.stream.dir * b.speed * dt) / span + 1) % 1;
 
-      // Continuous elliptical / curved orbital trajectory
-      const orbitX = Math.sin(t * b.spec.sx * b.spec.dir + b.phase) * b.spec.rx;
-      const orbitY = Math.cos(t * b.spec.sy + b.phase * 0.9) * b.spec.ry + Math.sin(t * 0.14 + b.phase) * 10;
+      const streamX = b.progress * span - 130;
+      const waveY = Math.sin(b.progress * Math.PI * 2 + b.phase + t * 0.5) * b.stream.waveAmp;
+      const streamY = b.stream.y * vh - b.h / 2 + waveY;
 
-      // Layered parallax
-      const paraX = normPx * -26 * b.spec.depth;
-      const paraY = normPy * -26 * b.spec.depth;
+      const paraX = normPx * -18 * b.stream.depth;
+      const paraY = normPy * -18 * b.stream.depth;
 
       let targetOx = paraX;
       let targetOy = paraY;
+      let targetRot = 0;
       let targetProx = 0;
 
       if (pointer.active && !isTouchOrMobile) {
-        const cx = baseX + orbitX + b.spec.w / 2 + b.ox;
-        const cy = baseY + orbitY + b.spec.h / 2 + b.oy;
+        const cx = streamX + b.w / 2 + b.ox;
+        const cy = streamY + b.h / 2 + b.oy;
         const dx = cx - pointer.x;
         const dy = cy - pointer.y;
         const dist = Math.hypot(dx, dy);
-        const radius = 260;
+        const radius = 280;
 
-        if (dist < radius && dist > 0.01) {
-          const strength = Math.pow(1 - dist / radius, 1.45);
+        if (dist < radius && dist > 0.5) {
+          const u = 1 - dist / radius;
+          // Smoothstep-like quadratic falloff for fluid field (no sudden jump)
+          const strength = u * u * (3 - 2 * u);
           targetProx = strength;
-          if (b.spec.mode === "repel") {
-            const push = strength * 96 * b.spec.depth;
-            // Radial push + slight tangential swirl for organic feel
-            const nx = dx / dist;
-            const ny = dy / dist;
-            targetOx += (nx - ny * 0.18 * b.spec.dir) * push;
-            targetOy += (ny + nx * 0.18 * b.spec.dir) * push;
-          } else {
-            const pull = strength * 42 * b.spec.depth;
-            targetOx -= (dx / dist) * pull;
-            targetOy -= (dy / dist) * pull;
-          }
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const push = strength * 125 * b.stream.depth;
+          // Smoothly curve around the cursor's repulsion field
+          targetOx += (nx - ny * 0.22 * b.stream.dir) * push;
+          targetOy += (ny + nx * 0.22 * b.stream.dir) * push;
+          targetRot = (ny * 10 - nx * 6) * strength * b.stream.dir;
         }
       }
 
-      const stiffness = b.spec.mode === "follow" ? 4.2 : 8.5;
-      const damping = 0.82;
-      b.vx = (b.vx + (targetOx - b.ox) * stiffness * dt * 8) * damping;
-      b.vy = (b.vy + (targetOy - b.oy) * stiffness * dt * 8) * damping;
-      b.ox += b.vx;
-      b.oy += b.vy;
+      // Critically-damped exponential interpolation (zero bounce, zero jitter)
+      const moveLerp = targetProx > 0.02 ? approachRate : recoverRate;
+      b.ox += (targetOx - b.ox) * moveLerp;
+      b.oy += (targetOy - b.oy) * moveLerp;
+      b.rot += (targetRot - b.rot) * rotRate;
+      b.prox += (targetProx - b.prox) * proxRate;
 
-      b.prox += (targetProx - b.prox) * 0.16;
-      b.curX = baseX + orbitX + b.ox;
-      b.curY = baseY + orbitY + b.oy;
-    }
-
-    // Pass 2: subtle neighbor ripple displacement when blocks are pushed
-    if (pointer.active && !isTouchOrMobile) {
-      for (let i = 0; i < blocks.length; i++) {
-        const a = blocks[i];
-        if (a.prox < 0.15) continue;
-        for (let j = i + 1; j < blocks.length; j++) {
-          const b = blocks[j];
-          const dx = b.curX - a.curX;
-          const dy = b.curY - a.curY;
-          const d = Math.hypot(dx, dy);
-          if (d > 1 && d < 145) {
-            const ripple = (1 - d / 145) * a.prox * 12;
-            b.ox += (dx / d) * ripple * 0.14;
-            b.oy += (dy / d) * ripple * 0.14;
-            b.curX += (dx / d) * ripple * 0.14;
-            b.curY += (dy / d) * ripple * 0.14;
-          }
-        }
-      }
+      b.curX = streamX + b.ox;
+      b.curY = streamY + b.oy;
     }
 
     for (const b of blocks) {
       b.el.style.setProperty("--prox", b.prox.toFixed(3));
-      b.el.style.transform = `translate3d(${b.curX.toFixed(1)}px, ${b.curY.toFixed(1)}px, 0)`;
-    }
-
-    for (const p of particles) {
-      const px = p.rx * vw + Math.sin(t * p.speed + p.phase) * 20 + normPx * -12;
-      const py = p.ry * vh + Math.cos(t * p.speed + p.phase) * 22 + normPy * -12;
-      p.el.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      b.el.style.transform = `translate3d(${b.curX.toFixed(1)}px, ${b.curY.toFixed(1)}px, 0) rotate(${b.rot.toFixed(2)}deg)`;
     }
 
     rafId = requestAnimationFrame(tick);

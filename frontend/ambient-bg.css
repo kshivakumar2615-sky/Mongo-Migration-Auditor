@@ -1,5 +1,5 @@
 /* ========================================================================== */
-/* Schema Auditor — Interactive Ambient Background Layer                      */
+/* Schema Auditor — Data Migration in Motion (Interactive Ambient Layer)      */
 /* Palette: Deep Forest #07130D, Forest #10291C, Emerald #1C7549,             */
 /*          Luminous #36D982, Honeydew #F3F5EF, Sage #A8B9AB                  */
 /* ========================================================================== */
@@ -19,73 +19,64 @@
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to right, rgba(54, 217, 130, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(54, 217, 130, 0.05) 1px, transparent 1px);
-  background-size: 52px 52px;
-  mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 45%, #000 30%, transparent 100%);
+    linear-gradient(to right, rgba(54, 217, 130, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(54, 217, 130, 0.045) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 48%, #000 32%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 48%, #000 32%, transparent 100%);
 }
 
-/* Subtle SVG circuit & schema-node connections */
-.ambient-circuits {
+/* Subtle source -> target database migration lanes */
+.ambient-migration-lanes {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.22;
+  opacity: 0.28;
 }
 
 /* Layered ambient emerald light sources */
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(78px);
+  filter: blur(80px);
   will-change: transform;
 }
 
 .ambient-orb.orb-a {
-  width: 560px;
-  height: 560px;
-  top: -10%;
-  left: 10%;
+  width: 540px;
+  height: 540px;
+  top: -12%;
+  left: 6%;
   background: radial-gradient(circle, rgba(28, 117, 73, 0.34) 0%, rgba(16, 41, 28, 0.12) 55%, transparent 75%);
 }
 
 .ambient-orb.orb-b {
-  width: 600px;
-  height: 600px;
+  width: 580px;
+  height: 580px;
   bottom: -14%;
-  right: 6%;
+  right: 4%;
   background: radial-gradient(circle, rgba(54, 217, 130, 0.22) 0%, rgba(16, 41, 28, 0.1) 55%, transparent 75%);
 }
 
-.ambient-orb.orb-c {
-  width: 420px;
-  height: 420px;
-  top: 42%;
-  left: 55%;
-  background: radial-gradient(circle, rgba(54, 217, 130, 0.12) 0%, transparent 70%);
-}
-
-/* Localized cursor-following emerald glow */
+/* Localized cursor-following emerald disturbance glow */
 .ambient-cursor-glow {
   position: absolute;
   top: 0;
   left: 0;
-  width: 480px;
-  height: 480px;
+  width: 460px;
+  height: 460px;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(54, 217, 130, 0.24) 0%,
-    rgba(28, 117, 73, 0.12) 38%,
-    rgba(16, 41, 28, 0.04) 62%,
-    transparent 76%
+    rgba(54, 217, 130, 0.26) 0%,
+    rgba(28, 117, 73, 0.12) 40%,
+    transparent 74%
   );
   filter: blur(26px);
   opacity: 0;
   transform: translate3d(-50%, -50%, 0);
-  transition: opacity 0.35s ease;
+  transition: opacity 0.3s ease;
   will-change: transform, opacity;
 }
 
@@ -93,31 +84,62 @@
   opacity: 1;
 }
 
-/* Floating luminous glass data blocks */
+/* Distant far-background glowing data blocks (depth layer) */
+.ambient-distant-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ambient-distant-block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 3px;
+  background: linear-gradient(
+    135deg,
+    rgba(54, 217, 130, 0.12) 0%,
+    rgba(16, 41, 28, 0.18) 100%
+  );
+  border: 1px solid rgba(54, 217, 130, 0.22);
+  box-shadow:
+    0 0 10px rgba(54, 217, 130, 0.12),
+    inset 0 1px 0 rgba(243, 245, 239, 0.12);
+  filter: blur(0.6px);
+  will-change: transform, opacity;
+}
+
+#ambient-bg.ambient-light .ambient-distant-block {
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(28, 117, 73, 0.2);
+  box-shadow: 0 0 8px rgba(28, 117, 73, 0.1);
+}
+
+/* Migrating data unit blocks */
 .ambient-block {
   --prox: 0;
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: linear-gradient(
     135deg,
-    rgba(28, 117, 73, calc(0.24 + var(--prox) * 0.32)) 0%,
-    rgba(16, 41, 28, calc(0.36 + var(--prox) * 0.24)) 55%,
-    rgba(7, 19, 13, calc(0.42 + var(--prox) * 0.18)) 100%
+    rgba(28, 117, 73, calc(0.26 + var(--prox) * 0.36)) 0%,
+    rgba(16, 41, 28, calc(0.38 + var(--prox) * 0.24)) 55%,
+    rgba(7, 19, 13, calc(0.46 + var(--prox) * 0.16)) 100%
   );
-  border: 1px solid rgba(54, 217, 130, calc(0.28 + var(--prox) * 0.56));
+  border: 1px solid rgba(54, 217, 130, calc(0.3 + var(--prox) * 0.6));
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.32),
-    0 0 calc(18px + var(--prox) * 34px) rgba(54, 217, 130, calc(0.14 + var(--prox) * 0.34)),
-    inset 0 1px 0 rgba(243, 245, 239, calc(0.12 + var(--prox) * 0.24));
-  backdrop-filter: blur(7px);
-  -webkit-backdrop-filter: blur(7px);
+    0 8px 26px rgba(0, 0, 0, 0.34),
+    0 0 calc(14px + var(--prox) * 34px) rgba(54, 217, 130, calc(0.14 + var(--prox) * 0.4)),
+    inset 0 1px 0 rgba(243, 245, 239, calc(0.14 + var(--prox) * 0.32));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  color: rgba(220, 231, 220, calc(0.45 + var(--prox) * 0.5));
+  color: rgba(243, 245, 239, calc(0.55 + var(--prox) * 0.45));
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 11px;
   font-weight: 500;
@@ -125,97 +147,84 @@
   will-change: transform;
 }
 
-/* Subtle glass reflection */
-.ambient-block::after {
+/* Subtle data-flow motion trail behind each migrating block */
+.ambient-block::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: 8px;
+  top: 22%;
+  bottom: 22%;
+  right: 100%;
+  width: 44px;
   background: linear-gradient(
-    125deg,
-    rgba(243, 245, 239, calc(0.08 + var(--prox) * 0.16)) 0%,
-    rgba(54, 217, 130, calc(0.05 + var(--prox) * 0.14)) 35%,
-    transparent 65%
+    to left,
+    rgba(54, 217, 130, calc(0.26 + var(--prox) * 0.32)) 0%,
+    rgba(28, 117, 73, 0.08) 55%,
+    transparent 100%
   );
+  pointer-events: none;
+  border-radius: 999px;
+}
+
+.ambient-block.dir-left::before {
+  right: auto;
+  left: 100%;
+  background: linear-gradient(
+    to right,
+    rgba(54, 217, 130, calc(0.24 + var(--prox) * 0.3)) 0%,
+    rgba(28, 117, 73, 0.08) 55%,
+    transparent 100%
+  );
+}
+
+/* Connected paired block indicator */
+.ambient-block.is-paired::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(to right, rgba(54, 217, 130, 0.65), rgba(243, 245, 239, 0.2));
   pointer-events: none;
 }
 
-.ambient-block.is-follower {
-  border-color: rgba(243, 245, 239, calc(0.24 + var(--prox) * 0.45));
-  box-shadow:
-    0 10px 28px rgba(0, 0, 0, 0.28),
-    0 0 calc(16px + var(--prox) * 28px) rgba(54, 217, 130, calc(0.16 + var(--prox) * 0.28)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
 .ambient-block svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.7;
-  opacity: 0.9;
+  opacity: 0.92;
   flex-shrink: 0;
-}
-
-/* Small floating particles */
-.ambient-particle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: 2px;
-  background: rgba(54, 217, 130, 0.55);
-  box-shadow: 0 0 10px rgba(54, 217, 130, 0.45);
-  will-change: transform;
 }
 
 /* Light theme adaptation */
 #ambient-bg.ambient-light .ambient-grid {
   background-image:
-    linear-gradient(to right, rgba(28, 117, 73, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(28, 117, 73, 0.07) 1px, transparent 1px);
+    linear-gradient(to right, rgba(28, 117, 73, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 117, 73, 0.065) 1px, transparent 1px);
 }
 
-#ambient-bg.ambient-light .ambient-circuits {
-  opacity: 0.24;
-}
-
-#ambient-bg.ambient-light .ambient-orb.orb-a,
-#ambient-bg.ambient-light .ambient-orb.orb-b,
-#ambient-bg.ambient-light .ambient-orb.orb-c {
-  opacity: 0.45;
-}
-
-#ambient-bg.ambient-light .ambient-cursor-glow {
-  background: radial-gradient(
-    circle,
-    rgba(28, 117, 73, 0.16) 0%,
-    rgba(54, 217, 130, 0.08) 45%,
-    transparent 74%
-  );
+#ambient-bg.ambient-light .ambient-orb {
+  opacity: 0.42;
 }
 
 #ambient-bg.ambient-light .ambient-block {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, calc(0.68 + var(--prox) * 0.24)) 0%,
-    rgba(243, 245, 239, calc(0.55 + var(--prox) * 0.22)) 100%
+    rgba(255, 255, 255, calc(0.72 + var(--prox) * 0.22)) 0%,
+    rgba(243, 245, 239, calc(0.58 + var(--prox) * 0.22)) 100%
   );
-  border-color: rgba(28, 117, 73, calc(0.24 + var(--prox) * 0.48));
+  border-color: rgba(28, 117, 73, calc(0.26 + var(--prox) * 0.5));
   box-shadow:
-    0 8px 22px rgba(7, 19, 13, 0.08),
-    0 0 calc(14px + var(--prox) * 24px) rgba(28, 117, 73, calc(0.08 + var(--prox) * 0.22));
-  color: rgba(28, 117, 73, calc(0.62 + var(--prox) * 0.35));
-}
-
-#ambient-bg.ambient-light .ambient-particle {
-  background: rgba(28, 117, 73, 0.38);
-  box-shadow: 0 0 8px rgba(28, 117, 73, 0.28);
+    0 8px 20px rgba(7, 19, 13, 0.08),
+    0 0 calc(12px + var(--prox) * 24px) rgba(28, 117, 73, calc(0.08 + var(--prox) * 0.24));
+  color: rgba(28, 117, 73, calc(0.68 + var(--prox) * 0.3));
 }
 
 @media (max-width: 768px), (pointer: coarse) {
   .ambient-cursor-glow,
-  .ambient-circuits {
+  .ambient-migration-lanes {
     display: none;
   }
   .ambient-block {
@@ -227,10 +236,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ambient-cursor-glow {
     display: none;
-  }
-  .ambient-block,
-  .ambient-particle,
-  .ambient-orb {
-    transition: none !important;
   }
 }
