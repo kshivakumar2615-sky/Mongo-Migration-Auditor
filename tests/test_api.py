@@ -119,6 +119,91 @@ def test_product_api_scopes_audits_and_rejects_member_admin_access(monkeypatch, 
     assert client.get("/api/admin/users", headers=first_headers).status_code == 403
 
 
+def test_project_creation_reuses_organization_and_scopes_membership(monkeypatch, tmp_path) -> None:
+    import migration_auditor.api as api_module
+
+    monkeypatch.setattr(api_module, "store", ProductStore(str(tmp_path / "projects.sqlite3")))
+    project_client = TestClient(api_module.app)
+    assert project_client.post("/api/product/organizations", json={"name": "Unauthorized"}).status_code == 401
+    first = project_client.post("/api/auth/signup", json={"email": "project-first@example.com", "password": "secure password", "display_name": "First", "organization_name": "Initial Workspace"})
+    second = project_client.post("/api/auth/signup", json={"email": "project-second@example.com", "password": "another password", "display_name": "Second", "organization_name": "Second Workspace"})
+    first_headers = {"Cookie": f"auditor_session={first.cookies['auditor_session']}"}
+    second_headers = {"Cookie": f"auditor_session={second.cookies['auditor_session']}"}
+
+    created = project_client.post("/api/product/organizations", headers=first_headers, json={"name": "Billing Migration"})
+    assert created.status_code == 201
+    project = created.json()
+    assert project["name"] == "Billing Migration"
+    assert project["membership_role"] == "owner"
+
+    first_workspaces = project_client.get("/api/me", headers=first_headers).json()["organizations"]
+    second_workspaces = project_client.get("/api/me", headers=second_headers).json()["organizations"]
+    assert project["id"] in {workspace["id"] for workspace in first_workspaces}
+    assert project["id"] not in {workspace["id"] for workspace in second_workspaces}
+    assert project_client.post(
+        f"/api/product/audits?organization_id={project['id']}",
+        headers=second_headers,
+        files={"files": ("risk.migration.json", manifest([{"op": "drop_collection"}]), "application/json")},
+    ).status_code == 403
+
+
+def test_local_cors_defaults_include_port_3000_and_existing_5173(monkeypatch) -> None:
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
+    origins = _origins()
+
+    assert "http://localhost:3000" in origins
+    assert "http://127.0.0.1:3000" in origins
+    assert "http://localhost:5173" in origins
+    assert "http://127.0.0.1:5173" in origins
+
+
+def test_saved_audit_report_retrieval_is_membership_scoped(monkeypatch, tmp_path) -> None:
+    import migration_auditor.api as api_module
+
+    monkeypatch.setattr(api_module, "store", ProductStore(str(tmp_path / "reports.sqlite3")))
+    report_client = TestClient(api_module.app)
+    first = report_client.post("/api/auth/signup", json={"email": "report-first@example.com", "password": "secure password", "display_name": "First", "organization_name": "First Workspace"})
+    second = report_client.post("/api/auth/signup", json={"email": "report-second@example.com", "password": "another password", "display_name": "Second", "organization_name": "Second Workspace"})
+    first_headers = {"Cookie": f"auditor_session={first.cookies['auditor_session']}"}
+    second_headers = {"Cookie": f"auditor_session={second.cookies['auditor_session']}"}
+    organization_id = report_client.get("/api/me", headers=first_headers).json()["organizations"][0]["id"]
+    created = report_client.post(
+        f"/api/product/audits?organization_id={organization_id}",
+        headers=first_headers,
+        files={"files": ("risk.migration.json", manifest([{"op": "drop_collection"}]), "application/json")},
+    )
+    run_id = created.json()["run_id"]
+
+    retrieved = report_client.get(f"/api/product/audits/{run_id}", headers=first_headers)
+    assert retrieved.status_code == 200
+    assert retrieved.json()["run_id"] == run_id
+    assert retrieved.json()["organization_id"] == organization_id
+    assert retrieved.json()["report"]["findings"][0]["rule_id"] == "MONGO-DATA-002"
+    assert report_client.get(f"/api/product/audits/{run_id}", headers=second_headers).status_code == 404
+    assert report_client.get("/api/product/audits/not-a-run", headers=first_headers).status_code == 404
+    assert TestClient(api_module.app).get(f"/api/product/audits/{run_id}").status_code == 401
+
+
+def test_admin_security_events_are_real_and_admin_only(monkeypatch, tmp_path) -> None:
+    import migration_auditor.api as api_module
+
+    test_store = ProductStore(str(tmp_path / "security-events.sqlite3"))
+    monkeypatch.setattr(api_module, "store", test_store)
+    security_client = TestClient(api_module.app)
+    admin_session = test_store.signup("event-admin@example.com", "secure password", "Admin", "Admin Workspace")
+    with test_store._connect() as db:
+        db.execute("UPDATE users SET role='admin' WHERE id=?", (admin_session["user"]["id"],))
+    member_session = test_store.signup("event-member@example.com", "another password", "Member", "Member Workspace")
+    test_store.event(admin_session["user"]["id"], "integration_check", "security_feed", "success")
+    admin_headers = {"Cookie": f"auditor_session={admin_session['token']}"}
+    member_headers = {"Cookie": f"auditor_session={member_session['token']}"}
+
+    events = security_client.get("/api/admin/security-events", headers=admin_headers)
+    assert events.status_code == 200
+    assert any(event["action"] == "integration_check" and event["resource"] == "security_feed" for event in events.json())
+    assert security_client.get("/api/admin/security-events", headers=member_headers).status_code == 403
+
+
 def test_simple_admin_mode_exposes_only_sanitized_in_memory_summary(monkeypatch) -> None:
     monkeypatch.setenv("SIMPLE_ADMIN_MODE", "true")
     response = client.post(

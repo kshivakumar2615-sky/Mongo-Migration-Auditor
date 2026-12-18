@@ -42,7 +42,10 @@ _SEVERITY_ORDER = {
 
 def _origins() -> list[str]:
     """Read and normalize explicit browser origins for credentialed CORS."""
-    configured = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+    configured = os.getenv(
+        "ALLOWED_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173",
+    )
     origins: list[str] = []
     for configured_origin in configured.split(","):
         candidate = configured_origin.strip().rstrip("/")
@@ -271,6 +274,39 @@ def me(authorization: str | None = Header(default=None), auditor_session: str | 
 @app.get("/api/product/audits")
 def product_audits(authorization: str | None = Header(default=None), auditor_session: str | None = Cookie(default=None)) -> list[dict[str, object]]:
     return store.audits_for(_current_user(authorization, auditor_session))
+
+
+@app.get("/api/product/audits/{run_id}")
+def product_audit_report(
+    run_id: str,
+    authorization: str | None = Header(default=None),
+    auditor_session: str | None = Cookie(default=None),
+) -> dict[str, object]:
+    user = _current_user(authorization, auditor_session)
+    saved = store.audit_for(str(user["id"]), run_id)
+    if saved is None:
+        _error(404, "Saved audit report not found")
+    return saved
+
+
+@app.post("/api/product/organizations", status_code=201)
+def create_product_organization(
+    payload: dict[str, str],
+    authorization: str | None = Header(default=None),
+    auditor_session: str | None = Cookie(default=None),
+) -> dict[str, object]:
+    user = _current_user(authorization, auditor_session)
+    name = payload.get("name", "").strip()
+    if not name:
+        _error(422, "Project name is required")
+    if len(name) > 120:
+        _error(422, "Project name must be 120 characters or fewer")
+    try:
+        organization = store.create_organization(str(user["id"]), name)
+    except ValueError as error:
+        _error(401, str(error))
+    store.event(str(user["id"]), "create_organization", str(organization["id"]), "success")
+    return organization
 
 
 @app.get("/api/admin/users")

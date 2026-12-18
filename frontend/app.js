@@ -14,6 +14,8 @@ let sessionUser = null;
 let userOrganizations = [];
 let savedAudits = [];
 let projectFilterQuery = "";
+let selectedOrganizationId = "";
+let historyLoadError = "";
 
 const VIEW_TITLES = {
   home: "Dashboard",
@@ -111,6 +113,7 @@ function switchView(viewId) {
 function openAnalysisWorkflow(orgId = null) {
   switchView("analysis");
   if (orgId) {
+    selectedOrganizationId = orgId;
     const orgSelect = document.querySelector("#organization");
     if (orgSelect) orgSelect.value = orgId;
   }
@@ -143,13 +146,74 @@ document.querySelectorAll("[data-goto]").forEach((el) => {
 
 const createProjectBtn = document.querySelector("#create-project-btn");
 if (createProjectBtn) {
-  createProjectBtn.addEventListener("click", () => openAnalysisWorkflow());
+  createProjectBtn.addEventListener("click", openProjectDialog);
 }
 
 const projectsCreateBtn = document.querySelector("#projects-create-btn");
 if (projectsCreateBtn) {
-  projectsCreateBtn.addEventListener("click", () => openAnalysisWorkflow());
+  projectsCreateBtn.addEventListener("click", openProjectDialog);
 }
+
+const projectDialog = document.querySelector("#project-dialog");
+const projectForm = document.querySelector("#project-form");
+const projectNameInput = document.querySelector("#project-name");
+const projectDialogMessage = document.querySelector("#project-dialog-message");
+const projectSubmitButton = document.querySelector("#project-submit");
+
+function openProjectDialog() {
+  if (!sessionUser) {
+    location.href = "auth.html#signup";
+    return;
+  }
+  if (!projectDialog || !projectForm) return;
+  projectForm.reset();
+  if (projectDialogMessage) projectDialogMessage.textContent = "";
+  projectDialog.showModal();
+  projectNameInput?.focus();
+}
+
+document.querySelector("#project-cancel")?.addEventListener("click", () => projectDialog?.close());
+projectForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const name = projectNameInput?.value.trim() || "";
+  if (!name) {
+    if (projectDialogMessage) projectDialogMessage.textContent = "Enter a project name.";
+    projectNameInput?.focus();
+    return;
+  }
+
+  if (projectSubmitButton) {
+    projectSubmitButton.disabled = true;
+    projectSubmitButton.textContent = "Creating…";
+  }
+  if (projectDialogMessage) projectDialogMessage.textContent = "Saving project workspace…";
+
+  try {
+    const response = await fetch(`${API_URL}/api/product/organizations`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "Could not create this project.");
+
+    userOrganizations = [...userOrganizations.filter((org) => org.id !== body.id), body];
+    selectedOrganizationId = body.id;
+    populateOrganizationPicker(body.id);
+    renderProjects();
+    renderOverviewStats();
+    projectDialog?.close();
+    switchView("projects");
+  } catch (error) {
+    if (projectDialogMessage) projectDialogMessage.textContent = error.message || "Could not reach the API.";
+  } finally {
+    if (projectSubmitButton) {
+      projectSubmitButton.disabled = false;
+      projectSubmitButton.textContent = "Create project";
+    }
+  }
+});
 
 // Sidebar quick-find filter
 const sidebarFindInput = document.querySelector("#sidebar-find-input");
@@ -212,8 +276,8 @@ function renderOverviewStats() {
       : "Sign in to sync";
   }
 
-  if (auditsCountEl) auditsCountEl.textContent = sessionUser ? String(savedAudits.length) : "—";
-  if (auditsMetaEl) auditsMetaEl.textContent = sessionUser ? "Persisted runs" : "Requires sign in";
+  if (auditsCountEl) auditsCountEl.textContent = sessionUser && !historyLoadError ? String(savedAudits.length) : "—";
+  if (auditsMetaEl) auditsMetaEl.textContent = !sessionUser ? "Requires sign in" : historyLoadError ? "History unavailable" : "Persisted runs";
 
   if (findingsCountEl && findingsMetaEl) {
     if (report && Array.isArray(report.findings)) {
@@ -259,6 +323,8 @@ function renderOverviewStats() {
           <span class="preview-item-meta">${escapeHtml(formatDate(latest.created_at))} · ${escapeHtml(String(latest.findings_count))} finding(s)</span>
         </div>
         <span class="status-pill ${latest.policy_status === "passed" ? "ok" : "warn"}">${escapeHtml(latest.policy_status)}</span>`;
+    } else if (historyLoadError) {
+      recentHighlight.innerHTML = `<span class="empty-inline">Saved audit history is currently unavailable.</span>`;
     } else {
       recentHighlight.innerHTML = `<span class="empty-inline">No recent runs yet. Start a schema analysis to inspect results.</span>`;
     }
@@ -315,6 +381,11 @@ function renderVisualizations() {
   }
 }
 
+function latestAuditForOrganization(organization) {
+  return savedAudits.find((audit) => audit.organization_id === organization.id) ||
+    savedAudits.find((audit) => audit.organization === organization.name);
+}
+
 function renderProjects() {
   const container = document.querySelector("#projects-container");
   const homePreview = document.querySelector("#home-projects-preview");
@@ -352,7 +423,7 @@ function renderProjects() {
           <p>${emptyMsg}</p>
           <button type="button" class="btn-primary" id="empty-start-audit">+ Create New Project</button>
         </div>`;
-      container.querySelector("#empty-start-audit")?.addEventListener("click", () => openAnalysisWorkflow());
+      container.querySelector("#empty-start-audit")?.addEventListener("click", openProjectDialog);
     }
     if (homePreview) {
       homePreview.innerHTML = `<p class="empty-inline">${emptyMsg}</p>`;
@@ -364,8 +435,8 @@ function renderProjects() {
     homePreview.innerHTML = filteredOrgs
       .slice(0, 4)
       .map((org) => {
-        const latest = savedAudits.find((a) => a.organization === org.name);
-        const statusText = latest ? `${latest.status} · ${latest.findings_count} finding(s)` : "No audits yet";
+        const latest = latestAuditForOrganization(org);
+        const statusText = latest ? `${latest.status} · ${latest.findings_count} finding(s)` : historyLoadError ? "Audit history unavailable" : "No audits yet";
         return `
           <div class="preview-item">
             <div class="preview-item-main">
@@ -381,16 +452,16 @@ function renderProjects() {
   if (container) {
     container.innerHTML = filteredOrgs
       .map((org) => {
-        const latest = savedAudits.find((a) => a.organization === org.name);
+        const latest = latestAuditForOrganization(org);
         const statusClass = latest
           ? latest.policy_status === "passed" && latest.status === "completed"
             ? "ok"
             : "warn"
           : "neutral";
-        const statusLabel = latest ? `${latest.status} / ${latest.policy_status}` : "No runs yet";
+        const statusLabel = latest ? `${latest.status} / ${latest.policy_status}` : historyLoadError ? "History unavailable" : "No runs yet";
         const summaryText = latest
           ? `${latest.findings_count} finding(s) · ${latest.engine_version || "v1"}`
-          : "Ready for manifest upload";
+          : historyLoadError ? "Could not load saved audit summaries" : "Ready for manifest upload";
 
         return `
           <article class="project-card">
@@ -420,7 +491,7 @@ function renderProjects() {
               </div>
             </div>
             <button type="button" class="btn-primary open-project-btn" data-org-id="${escapeHtml(org.id)}">
-              Open &amp; Run Audit
+              Open Project
             </button>
           </article>`;
       })
@@ -742,9 +813,20 @@ async function handleLogout(event) {
 }
 
 async function loadHistory() {
-  const response = await fetch(`${API_URL}/api/product/audits`, { credentials: "include" });
-  if (!response.ok) return;
-  savedAudits = await response.json();
+  const historyMessage = document.querySelector("#history-message");
+  if (historyMessage) historyMessage.textContent = "Loading saved audit history…";
+  try {
+    const response = await fetch(`${API_URL}/api/product/audits`, { credentials: "include" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.detail || "Audit history is unavailable.");
+    savedAudits = body;
+    historyLoadError = "";
+    if (historyMessage) historyMessage.textContent = "";
+  } catch (error) {
+    savedAudits = [];
+    historyLoadError = error.message || "Could not reach the API.";
+    if (historyMessage) historyMessage.textContent = `Could not load audit history: ${historyLoadError}`;
+  }
 
   const historySection = document.querySelector("#history");
   const historyList = document.querySelector("#history-list");
@@ -760,13 +842,14 @@ async function loadHistory() {
             <span class="preview-item-title">${escapeHtml(a.organization)}</span>
             <span class="preview-item-meta"><code>${escapeHtml(a.id)}</code> · ${escapeHtml(formatDate(a.created_at))}</span>
           </div>
-          <span class="status-pill ${a.policy_status === "passed" ? "ok" : "warn"}">
-            ${escapeHtml(a.status)} / ${escapeHtml(a.policy_status)} (${escapeHtml(a.findings_count)})
-          </span>
+          <div class="history-row-actions">
+            <span class="status-pill ${a.policy_status === "passed" ? "ok" : "warn"}">${escapeHtml(a.status)} / ${escapeHtml(a.policy_status)} (${escapeHtml(a.findings_count)})</span>
+            <button type="button" class="btn-secondary" data-open-report="${escapeHtml(a.id)}">Open</button>
+          </div>
         </div>`
           )
           .join("")
-      : '<p class="empty-inline">No saved audits yet.</p>';
+      : `<p class="empty-inline">${historyLoadError ? "Saved audit history is unavailable." : "No saved audits yet."}</p>`;
   }
 
   const reportsHistoryWrap = document.querySelector("#reports-history-table-wrap");
@@ -783,6 +866,7 @@ async function loadHistory() {
               <th>Findings</th>
               <th>Engine</th>
               <th>Date</th>
+              <th>Report</th>
             </tr>
           </thead>
           <tbody>
@@ -797,17 +881,62 @@ async function loadHistory() {
                 <td>${escapeHtml(a.findings_count)}</td>
                 <td><code>${escapeHtml(a.engine_version || "—")}</code></td>
                 <td>${escapeHtml(formatDate(a.created_at))}</td>
+                <td><button type="button" class="btn-secondary" data-open-report="${escapeHtml(a.id)}">Open report</button></td>
               </tr>`
               )
               .join("")}
           </tbody>
         </table>`
-      : '<p class="empty-inline">No saved audit runs yet.</p>';
+      : `<p class="empty-inline">${historyLoadError ? "Saved audit history is unavailable." : "No saved audit runs yet."}</p>`;
   }
+
+  [historyList, reportsHistoryWrap].filter(Boolean).forEach((container) => {
+    container.querySelectorAll("[data-open-report]").forEach((button) => {
+      button.addEventListener("click", () => openSavedReport(button.dataset.openReport));
+    });
+  });
 
   renderOverviewStats();
   renderProjects();
 }
+
+async function openSavedReport(runId) {
+  const historyMessage = document.querySelector("#history-message");
+  if (historyMessage) historyMessage.textContent = "Loading saved report…";
+  try {
+    const response = await fetch(`${API_URL}/api/product/audits/${encodeURIComponent(runId)}`, {
+      credentials: "include",
+    });
+    const body = await response.json();
+    if (!response.ok) {
+      if (response.status === 404) throw new Error("This report is unavailable or you no longer have access to its workspace.");
+      throw new Error(body.detail || "Could not load this saved report.");
+    }
+    report = body.report;
+    render();
+    if (historyMessage) historyMessage.textContent = "";
+    switchView("reports");
+  } catch (error) {
+    if (historyMessage) historyMessage.textContent = error.message || "Could not reach the API.";
+  }
+}
+
+function populateOrganizationPicker(preferredId = selectedOrganizationId) {
+  const orgPicker = document.querySelector("#organization-picker");
+  const orgSelect = document.querySelector("#organization");
+  if (!orgPicker || !orgSelect || !sessionUser) return;
+  orgPicker.hidden = false;
+  orgSelect.innerHTML = userOrganizations
+    .map((organization) => `<option value="${escapeHtml(organization.id)}">${escapeHtml(organization.name)}</option>`)
+    .join("");
+  const hasPreferred = userOrganizations.some((organization) => organization.id === preferredId);
+  selectedOrganizationId = hasPreferred ? preferredId : (userOrganizations[0]?.id || "");
+  orgSelect.value = selectedOrganizationId;
+}
+
+document.querySelector("#organization")?.addEventListener("change", (event) => {
+  selectedOrganizationId = event.target.value;
+});
 
 async function loadAccount() {
   try {
@@ -842,13 +971,8 @@ async function loadAccount() {
     }
 
     const orgPicker = document.querySelector("#organization-picker");
-    const orgSelect = document.querySelector("#organization");
     if (orgPicker) orgPicker.hidden = false;
-    if (orgSelect) {
-      orgSelect.innerHTML = userOrganizations
-        .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`)
-        .join("");
-    }
+    populateOrganizationPicker();
 
     renderSettings();
     await loadHistory();

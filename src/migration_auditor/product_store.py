@@ -133,6 +133,29 @@ class ProductStore:
             rows = db.execute("SELECT o.*,m.role membership_role FROM organizations o JOIN memberships m ON m.organization_id=o.id WHERE m.user_id=?", (user_id,)).fetchall()
         return [dict(row) for row in rows]
 
+    def create_organization(self, user_id: str, name: str) -> dict[str, Any]:
+        """Create a user-owned organization/workspace used as a project tenant."""
+        organization_id, now = str(uuid4()), _now()
+        base_slug = "".join(char if char.isalnum() else "-" for char in name.lower()).strip("-") or "workspace"
+        with self._connect() as db:
+            if not db.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone():
+                raise ValueError("Authenticated user no longer exists")
+            candidate, suffix = base_slug, 2
+            while db.execute("SELECT 1 FROM organizations WHERE slug=?", (candidate,)).fetchone():
+                candidate, suffix = f"{base_slug}-{suffix}", suffix + 1
+            db.execute(
+                "INSERT INTO organizations VALUES (?,?,?,?,?,?)",
+                (organization_id, name, candidate, "active", user_id, now),
+            )
+            db.execute("INSERT INTO memberships VALUES (?,?,?)", (organization_id, user_id, "owner"))
+            row = db.execute(
+                "SELECT o.*,m.role membership_role FROM organizations o "
+                "JOIN memberships m ON m.organization_id=o.id "
+                "WHERE o.id=? AND m.user_id=?",
+                (organization_id, user_id),
+            ).fetchone()
+        return dict(row)
+
     def owns_org(self, user_id: str, organization_id: str) -> bool:
         with self._connect() as db:
             return bool(db.execute("SELECT 1 FROM memberships WHERE user_id=? AND organization_id=?", (user_id, organization_id)).fetchone())
@@ -146,9 +169,27 @@ class ProductStore:
             db.execute("INSERT INTO audit_runs VALUES (?,?,?,?,?,?,?,?,?)", (run_id, organization_id, user_id, status, policy, _now(), version, len(report.get("findings", [])), json.dumps(report)))
         return run_id
 
+    def audit_for(self, user_id: str, run_id: str) -> dict[str, Any] | None:
+        import json
+
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT r.id,r.organization_id,r.report_json FROM audit_runs r "
+                "JOIN memberships m ON m.organization_id=r.organization_id "
+                "WHERE r.id=? AND m.user_id=?",
+                (run_id, user_id),
+            ).fetchone()
+        if not row:
+            return None
+        return {
+            "run_id": row["id"],
+            "organization_id": row["organization_id"],
+            "report": json.loads(row["report_json"]),
+        }
+
     def audits_for(self, user: dict[str, Any], all_tenants: bool = False) -> list[dict[str, Any]]:
         with self._connect() as db:
-            query = "SELECT r.id,r.status,r.policy_status,r.created_at,r.engine_version,r.findings_count,o.name organization,u.email requested_by FROM audit_runs r JOIN organizations o ON o.id=r.organization_id JOIN users u ON u.id=r.requested_by"
+            query = "SELECT r.id,r.organization_id,r.status,r.policy_status,r.created_at,r.engine_version,r.findings_count,o.name organization,u.email requested_by FROM audit_runs r JOIN organizations o ON o.id=r.organization_id JOIN users u ON u.id=r.requested_by"
             args: tuple[Any, ...] = ()
             if not all_tenants:
                 query += " JOIN memberships m ON m.organization_id=r.organization_id WHERE m.user_id=?"

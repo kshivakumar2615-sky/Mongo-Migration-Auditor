@@ -193,7 +193,7 @@
                 </div>
                 <div class="cta-content">
                   <span class="cta-title">+ Create New Project</span>
-                  <span class="cta-desc">Start a new schema analysis.</span>
+                  <span class="cta-desc">Create a project workspace for your audits.</span>
                 </div>
                 <span class="cta-arrow" aria-hidden="true">&rarr;</span>
               </button>
@@ -247,7 +247,7 @@
                   <button type="button" class="btn-ghost" data-goto="projects">View all &rarr;</button>
                 </div>
                 <div id="home-projects-preview" class="preview-list">
-                  <p class="empty-inline">Sign in to view your workspaces, or run an immediate in-memory audit.</p>
+                <p class="empty-inline">Sign in to view and create project workspaces.</p>
                 </div>
               </section>
 
@@ -270,7 +270,7 @@
               <div>
                 <p class="eyebrow">WORKSPACES</p>
                 <h1 id="projects-heading">Projects</h1>
-                <p class="section-desc">Manage your schema auditing workspaces and inspect recent analysis statuses.</p>
+              <p class="section-desc">Create and open persistent project workspaces for your schema audits.</p>
               </div>
               <div class="section-actions-group">
                 <input id="projects-filter-input" class="select-input" type="search" placeholder="Filter projects..." autocomplete="off" />
@@ -435,6 +435,7 @@
               </div>
               <button type="button" class="btn-primary" data-goto="analysis">+ New Audit</button>
             </div>
+            <p id="history-message" class="status-message" role="status" aria-live="polite"></p>
 
             <section id="reports-history-section" class="card">
               <div id="reports-history-table-wrap" class="table-wrap">
@@ -542,7 +543,7 @@
                 <div class="step-box">
                   <span class="step-num">01</span>
                   <h3>Create Project</h3>
-                  <p>Sign in or create a workspace, or click <strong>+ Create New Project</strong> on the dashboard to start an analysis.</p>
+                  <p>Create a project workspace, then open it to upload and audit migration manifests.</p>
                 </div>
                 <div class="step-box">
                   <span class="step-num">02</span>
@@ -564,6 +565,20 @@
       </div>
     </div>
 
+    <dialog id="project-dialog" class="project-dialog" aria-labelledby="project-dialog-title">
+      <form id="project-form" class="project-dialog-form">
+        <p class="eyebrow">PROJECT WORKSPACE</p>
+        <h2 id="project-dialog-title">Create a project</h2>
+        <p class="project-dialog-copy">Your project is stored as a tenant workspace and owned by your account.</p>
+        <label for="project-name">Project name</label>
+        <input id="project-name" name="name" class="form-input" type="text" maxlength="120" required autocomplete="off" placeholder="Payments migration" />
+        <p id="project-dialog-message" class="project-dialog-message" role="status" aria-live="polite"></p>
+        <div class="project-dialog-actions">
+          <button type="button" id="project-cancel" class="btn-secondary">Cancel</button>
+          <button type="submit" id="project-submit" class="btn-primary">Create project</button>
+        </div>
+      </form>
+    </dialog>
     <script src="config.js"></script>
     <script src="ambient-bg.js"></script>
     <script src="app.js"></script>

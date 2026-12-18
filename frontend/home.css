@@ -642,3 +642,63 @@
     display: none;
   }
 }
+.project-dialog {
+  width: min(440px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  color: var(--text-primary);
+  background: rgba(10, 20, 14, 0.96);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+
+.project-dialog::backdrop {
+  background: rgba(1, 7, 4, 0.72);
+  backdrop-filter: blur(5px);
+}
+
+.project-dialog-form {
+  display: grid;
+  gap: 12px;
+  padding: 28px;
+}
+
+.project-dialog-form h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.project-dialog-copy {
+  margin: 0 0 6px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.project-dialog-form label {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.project-dialog-message {
+  min-height: 1.2em;
+  margin: 0;
+  color: var(--error-text);
+  font-size: 0.82rem;
+}
+
+.project-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 480px) {
+  .project-dialog-form {
+    padding: 22px 18px;
+  }
+}
