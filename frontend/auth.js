@@ -18,7 +18,9 @@
   const signupTab = document.querySelector('#signup-tab');
   const adminTab = document.querySelector('#admin-tab');
   const jellyIndicator = document.querySelector('.tab-jelly-indicator');
+  const dynamicContent = document.querySelector('#auth-dynamic-content');
   const formScroll = document.querySelector('#auth-form-scroll');
+  let messageAnimation = null;
 
   const headingEl = document.querySelector('#form-heading');
   const subheadingEl = document.querySelector('#form-subheading');
@@ -41,46 +43,120 @@
   function setMessage(text, type = '') {
     if (!messageEl) return;
     if (!text) {
+      messageAnimation?.cancel();
+      messageAnimation = null;
       messageEl.textContent = '';
       messageEl.className = '';
       messageEl.style.display = 'none';
       return;
     }
+    const wasVisible = messageEl.style.display !== 'none' && messageEl.className !== '';
+    const currentOpacity = wasVisible ? Number(getComputedStyle(messageEl).opacity) : 0;
+    const currentTransform = wasVisible ? getComputedStyle(messageEl).transform : 'translateY(-4px)';
+    messageAnimation?.cancel();
+    messageAnimation = null;
     messageEl.textContent = text;
     messageEl.className = type;
     messageEl.style.display = 'block';
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && typeof messageEl.animate === 'function') {
+      const animation = messageEl.animate([
+        { opacity: currentOpacity, transform: currentTransform === 'none' ? 'translateY(0)' : currentTransform },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 170, easing: 'ease-out' });
+      messageAnimation = animation;
+      animation.onfinish = () => {
+        if (messageAnimation === animation) messageAnimation = null;
+      };
+    }
   }
 
   /**
    * Position the soft-white jelly indicator under the active tab
    */
-  let jellyTimer = null;
-  function updateJellyIndicator(withStretch = false) {
+  let jellyAnimation = null;
+  function updateJellyIndicator(animate = false) {
     if (!jellyIndicator) return;
     const activeTab = document.querySelector('.auth-tabs .tab-btn.active');
-    if (!activeTab) return;
-    const left = activeTab.offsetLeft;
-    const width = activeTab.offsetWidth;
-    jellyIndicator.style.width = `${width}px`;
+    const tabs = jellyIndicator.parentElement;
+    if (!activeTab || !tabs) return;
 
-    if (withStretch && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      jellyIndicator.classList.add('is-stretching');
-      jellyIndicator.style.transform = `translateX(${left}px) scaleX(1.06) scaleY(0.94)`;
-      clearTimeout(jellyTimer);
-      jellyTimer = setTimeout(() => {
-        jellyIndicator.style.transform = `translateX(${left}px) scaleX(1) scaleY(1)`;
-        jellyIndicator.classList.remove('is-stretching');
-      }, 140);
-    } else {
-      jellyIndicator.style.transform = `translateX(${left}px) scaleX(1) scaleY(1)`;
+    const tabRect = activeTab.getBoundingClientRect();
+    const tabsRect = tabs.getBoundingClientRect();
+    const targetLeft = tabRect.left - tabsRect.left - tabs.clientLeft;
+    const targetWidth = tabRect.width;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!animate || reduceMotion || typeof jellyIndicator.animate !== 'function') {
+      jellyAnimation?.cancel();
+      jellyAnimation = null;
+      jellyIndicator.style.width = `${targetWidth}px`;
+      jellyIndicator.style.transform = `translateX(${targetLeft}px)`;
+      return;
     }
+
+    // Measure before cancelling so a rapid second click continues from the
+    // indicator's current on-screen position rather than its previous target.
+    const currentRect = jellyIndicator.getBoundingClientRect();
+    const currentLeft = currentRect.left - tabsRect.left - tabs.clientLeft;
+    const currentWidth = currentRect.width;
+    jellyAnimation?.cancel();
+    jellyIndicator.style.width = `${targetWidth}px`;
+    jellyIndicator.style.transform = `translateX(${currentLeft}px) scaleX(${currentWidth / targetWidth})`;
+
+    const animation = jellyIndicator.animate([
+      { transform: `translateX(${currentLeft}px) scaleX(${currentWidth / targetWidth})` },
+      { transform: `translateX(${targetLeft}px) scaleX(1)` },
+    ], {
+      duration: 360,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+    jellyAnimation = animation;
+    animation.onfinish = () => {
+      if (jellyAnimation !== animation) return;
+      jellyIndicator.style.transform = `translateX(${targetLeft}px)`;
+      jellyAnimation = null;
+    };
   }
 
-  function triggerStepTransition(element) {
-    if (!element) return;
-    element.classList.remove('is-step-entering');
-    void element.offsetWidth;
-    element.classList.add('is-step-entering');
+  let contentAnimation = null;
+  let contentTransitionId = 0;
+  async function transitionContent(render) {
+    if (!dynamicContent || window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof dynamicContent.animate !== 'function') {
+      render();
+      return;
+    }
+
+    const transitionId = ++contentTransitionId;
+    const computed = getComputedStyle(dynamicContent);
+    const startOpacity = Number(computed.opacity);
+    const startTransform = computed.transform === 'none' ? 'translateY(0px)' : computed.transform;
+    contentAnimation?.cancel();
+    const exit = dynamicContent.animate([
+      { opacity: startOpacity, transform: startTransform },
+      { opacity: 0, transform: 'translateY(-4px)' },
+    ], { duration: 95, easing: 'ease-out', fill: 'forwards' });
+    contentAnimation = exit;
+
+    try {
+      await exit.finished;
+    } catch {
+      return;
+    }
+    if (transitionId !== contentTransitionId) return;
+    exit.cancel();
+    contentAnimation = null;
+    render();
+
+    const enter = dynamicContent.animate([
+      { opacity: 0, transform: 'translateY(10px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: 185, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    contentAnimation = enter;
+    enter.onfinish = () => {
+      if (contentAnimation !== enter) return;
+      contentAnimation = null;
+    };
   }
 
   /**
@@ -93,13 +169,6 @@
 
     const isSignup = mode === 'signup';
     const isAdmin = mode === 'admin';
-
-    // Toggle forms
-    if (loginForm) loginForm.hidden = isSignup;
-    if (signupForm) signupForm.hidden = !isSignup;
-
-    // Reset internal scroll position without shifting outer container
-    if (formScroll) formScroll.scrollTop = 0;
 
     // Toggle tabs
     if (loginTab) {
@@ -116,30 +185,34 @@
     }
 
     updateJellyIndicator(modeChanged);
-    if (modeChanged) {
-      triggerStepTransition(document.querySelector('.auth-heading-area'));
-      triggerStepTransition(isSignup ? signupForm : loginForm);
-    }
 
-    // Dynamic titles and button labels
-    if (isSignup) {
-      if (headingEl) headingEl.textContent = 'Create workspace';
-      if (subheadingEl) subheadingEl.textContent = 'Set up your organization for declarative MongoDB schema auditing.';
-      if (signupBtn) signupBtn.querySelector('.btn-text').textContent = 'Create workspace';
-      document.title = 'Create Account \u00B7 Schema Auditor';
-    } else if (isAdmin) {
-      if (headingEl) headingEl.textContent = 'Admin console sign in';
-      if (subheadingEl) subheadingEl.textContent = 'Sign in with privileged platform administrator credentials.';
-      if (loginBtn) loginBtn.querySelector('.btn-text').textContent = 'Sign in as admin';
-      document.title = 'Admin Sign In \u00B7 Schema Auditor';
-      const emailInput = loginForm?.querySelector('input[name="email"]');
-      if (emailInput) emailInput.focus();
-    } else {
-      if (headingEl) headingEl.textContent = 'Welcome back';
-      if (subheadingEl) subheadingEl.textContent = 'Sign in to review and audit your MongoDB migrations.';
-      if (loginBtn) loginBtn.querySelector('.btn-text').textContent = 'Sign in';
-      document.title = 'Sign In \u00B7 Schema Auditor';
-    }
+    const renderModeContent = () => {
+      if (loginForm) loginForm.hidden = isSignup;
+      if (signupForm) signupForm.hidden = !isSignup;
+      if (formScroll) formScroll.scrollTop = 0;
+
+      if (isSignup) {
+        if (headingEl) headingEl.textContent = 'Create workspace';
+        if (subheadingEl) subheadingEl.textContent = 'Set up your organization for declarative MongoDB schema auditing.';
+        if (signupBtn) signupBtn.querySelector('.btn-text').textContent = 'Create workspace';
+        document.title = 'Create Account \u00B7 Schema Auditor';
+      } else if (isAdmin) {
+        if (headingEl) headingEl.textContent = 'Admin console sign in';
+        if (subheadingEl) subheadingEl.textContent = 'Sign in with privileged platform administrator credentials.';
+        if (loginBtn) loginBtn.querySelector('.btn-text').textContent = 'Sign in as admin';
+        document.title = 'Admin Sign In \u00B7 Schema Auditor';
+      } else {
+        if (headingEl) headingEl.textContent = 'Welcome back';
+        if (subheadingEl) subheadingEl.textContent = 'Sign in to review and audit your MongoDB migrations.';
+        if (loginBtn) loginBtn.querySelector('.btn-text').textContent = 'Sign in';
+        document.title = 'Sign In \u00B7 Schema Auditor';
+      }
+
+      if (isAdmin) loginForm?.querySelector('input[name="email"]')?.focus({ preventScroll: true });
+    };
+
+    if (modeChanged || contentAnimation) transitionContent(renderModeContent);
+    else renderModeContent();
   }
 
   /**
@@ -361,8 +434,8 @@
     setMode('login');
   }
 
-  window.addEventListener('resize', updateJellyIndicator, { passive: true });
+  window.addEventListener('resize', () => updateJellyIndicator(false), { passive: true });
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(updateJellyIndicator);
+    document.fonts.ready.then(() => updateJellyIndicator(false));
   }
 })();

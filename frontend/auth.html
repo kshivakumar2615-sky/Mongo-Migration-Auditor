@@ -25,13 +25,14 @@
         </header>
 
         <!-- Mode Switcher Tabs -->
-        <nav class="auth-tabs" aria-label="Authentication modes">
+        <nav class="auth-tabs" role="tablist" aria-label="Authentication modes">
           <span class="tab-jelly-indicator" aria-hidden="true"></span>
+          <button type="button" id="admin-tab" class="tab-btn" role="tab" aria-selected="false" aria-controls="login">Admin</button>
           <button type="button" id="login-tab" class="tab-btn active" role="tab" aria-selected="true" aria-controls="login">Sign in</button>
           <button type="button" id="signup-tab" class="tab-btn" role="tab" aria-selected="false" aria-controls="signup">Create account</button>
-          <button type="button" id="admin-tab" class="tab-btn" role="tab" aria-selected="false">Admin sign in</button>
         </nav>
 
+        <section class="auth-dynamic-content" id="auth-dynamic-content" aria-live="polite">
         <!-- Dynamic Heading Area -->
         <div class="auth-heading-area">
           <h1 id="form-heading" class="auth-heading">Welcome back</h1>
@@ -259,6 +260,7 @@
           </footer>
         </form>
         </div>
+        </section>
       </div>
     </main>
 

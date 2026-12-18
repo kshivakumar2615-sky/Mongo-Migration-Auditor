@@ -51,7 +51,7 @@
 }
 
 html, body {
-  min-height: 100vh;
+  height: 100%;
   background-color: var(--bg-dark);
   color: var(--text-primary);
   font-family: var(--font-sans);
@@ -69,7 +69,9 @@ body {
     linear-gradient(175deg, #040806 0%, #08140c 50%, #030604 100%);
   background-attachment: fixed;
   display: flex;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* Main Split-Screen Container */
@@ -78,19 +80,22 @@ body {
   z-index: 1;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
   width: 100%;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
   max-width: 1600px;
   margin: 0 auto;
+  overflow: hidden;
 }
 
 /* ------------------------------------------------------------- */
 /* LEFT: Authentication Form Section */
 /* ------------------------------------------------------------- */
 .auth-form-side {
-  position: sticky;
-  top: 0;
-  height: 100vh;
+  position: relative;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -102,7 +107,9 @@ body {
 .auth-form-wrapper {
   width: 100%;
   max-width: 460px;
-  height: min(670px, calc(100vh - 48px));
+  height: min(670px, calc(100dvh - 48px));
+  min-height: 0;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
   background: rgba(10, 20, 14, 0.76);
@@ -199,19 +206,10 @@ body {
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, #ffffff 0%, #f3f5ef 100%);
   box-shadow: 0 2px 14px rgba(54, 217, 130, 0.28), 0 1px 4px rgba(0, 0, 0, 0.25);
-  transition:
-    transform 340ms cubic-bezier(0.34, 1.32, 0.64, 1),
-    width 320ms cubic-bezier(0.34, 1.22, 0.64, 1);
-  transform-origin: center center;
+  transform-origin: left center;
   pointer-events: none;
   z-index: 0;
   will-change: transform, width;
-}
-
-.tab-jelly-indicator.is-stretching {
-  transition:
-    transform 340ms cubic-bezier(0.28, 1.4, 0.58, 1),
-    width 320ms cubic-bezier(0.28, 1.28, 0.58, 1);
 }
 
 .tab-btn {
@@ -247,6 +245,14 @@ body {
   margin-bottom: 16px;
 }
 
+.auth-dynamic-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .auth-heading {
   font-size: 1.65rem;
   font-weight: 700;
@@ -268,7 +274,7 @@ body {
   margin-bottom: 20px;
   padding: 11px 14px;
   display: none;
-  transition: var(--transition);
+  transition: opacity 160ms ease, transform 160ms ease;
 }
 
 #auth-message.error {
@@ -301,6 +307,8 @@ body {
   overflow-y: auto;
   overflow-x: hidden;
   padding-right: 4px;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: rgba(74, 222, 128, 0.28) transparent;
 }
@@ -322,26 +330,13 @@ body {
   padding-bottom: 6px;
 }
 
-.is-step-entering {
-  animation: authStepReveal 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes authStepReveal {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
+  .auth-dynamic-content,
   .tab-jelly-indicator,
-  .is-step-entering {
+  .auth-form-scroll {
     transition: none !important;
     animation: none !important;
+    scroll-behavior: auto;
   }
 }
 
@@ -398,7 +393,7 @@ body {
   font-size: 0.92rem;
   padding: 11px 14px;
   outline: none;
-  transition: var(--transition);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .form-input.has-icon {
@@ -450,6 +445,11 @@ body {
 .password-toggle-btn:hover {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.05);
+  transform: scale(1.04);
+}
+
+.password-toggle-btn:active {
+  transform: scale(0.96);
 }
 
 .password-toggle-btn:focus-visible {
@@ -618,6 +618,7 @@ body {
   background: linear-gradient(145deg, #061109 0%, #0a1c11 50%, #040c06 100%);
   border-left: 1px solid var(--border-subtle);
   position: relative;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -800,8 +801,8 @@ body {
   
   .auth-form-side {
     position: static;
-    height: auto;
-    min-height: 100vh;
+    height: 100%;
+    min-height: 0;
     padding: 16px;
   }
 }
