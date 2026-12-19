@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from migration_auditor.product_store import ProductStore
 
 
@@ -36,3 +38,18 @@ def test_simple_admin_mode_never_creates_a_default_credential(monkeypatch, tmp_p
     store = ProductStore(str(tmp_path / "product.sqlite3"))
 
     assert store.simple_context() is None
+
+
+def test_bootstrap_does_not_reset_an_existing_admin_password(monkeypatch, tmp_path) -> None:
+    database_path = str(tmp_path / "product.sqlite3")
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_EMAIL", "admin@example.com")
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "original secure password")
+
+    ProductStore(database_path)
+
+    monkeypatch.setenv("BOOTSTRAP_ADMIN_PASSWORD", "replacement password")
+    reopened = ProductStore(database_path)
+
+    assert reopened.login("admin@example.com", "original secure password")["user"]["role"] == "admin"
+    with pytest.raises(ValueError, match="Invalid email or password"):
+        reopened.login("admin@example.com", "replacement password")

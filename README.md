@@ -96,19 +96,17 @@ hosting-level abuse controls such as rate limiting and request timeouts.
 
 ### Deploying
 
-Deployment needs accounts with your hosting providers, so no live URLs are claimed
-yet. The repository is ready for a Render backend and Vercel frontend:
+The temporary demo configuration targets Render Free and Vercel. The Render filesystem
+is ephemeral; SQLite data may disappear after spin-downs, restarts, or redeploys. No live
+URLs are claimed until the actual services are reachable and verified.
 
-1. Push these changes to GitHub. In Render, create a new **Blueprint** from the
-   repository; it uses [`render.yaml`](render.yaml). Set `ALLOWED_ORIGINS` to the
-   exact Vercel URL after the frontend is created (for example
-   `https://your-project.vercel.app`). Render supplies `PORT`; do not set it.
-2. In Vercel, import the same repository and set **Root Directory** to `frontend`.
-   The committed Vercel configuration pins the build command and `dist` output
-   directory. Add build environment variable `AUDITOR_API_URL` with the public Render API URL, such as
-   `https://mongo-migration-auditor-api.onrender.com`, then deploy.
-3. Update Render's `ALLOWED_ORIGINS` with the Vercel production URL and redeploy the
-   backend. Verify `https://<render-service>/health`, then upload
+1. Connect the existing Render Free service to `uiux-design` and use
+   [`render.yaml`](render.yaml). Set `PRODUCT_DATABASE_PATH=/tmp/schema_auditor_demo.sqlite3`
+   and `ALLOWED_ORIGINS` to the exact Vercel production origin. Render supplies `PORT`.
+2. Connect the existing Vercel project to `uiux-design`, set **Root Directory** to
+   `frontend`, and set the build variable `AUDITOR_API_URL` to the Render service origin.
+   Vercel builds fail if this value is absent or not an HTTPS origin.
+3. Verify `https://<render-service>/health`, then upload
    `examples/milestone_4/migrations/002_risks.migration.json` in the deployed site.
 
 `AUDITOR_API_URL` is compiled into the public static frontend and is not a secret.

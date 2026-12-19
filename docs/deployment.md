@@ -1,15 +1,16 @@
-# Deploy the compact persistent setup
+# Deploy the temporary free demo
 
-This setup uses one protected administrator account and a SQLite database on a Render persistent disk. It is appropriate for a small shared demonstration; it is not the multi-tenant production architecture described in `product-mvp.md`.
+This demo uses Render Free and SQLite at `/tmp/schema_auditor_demo.sqlite3`. The filesystem
+is ephemeral: accounts, sessions, projects, and saved reports can disappear after spin-down,
+restart, or redeploy. This setup is for a client presentation, not durable production storage.
 
 ## Render API
 
-1. Push this repository to GitHub and create a Render **Blueprint** from `render.yaml`.
+1. Connect the repository's `uiux-design` branch to the existing Render Free service.
 2. Set `ALLOWED_ORIGINS` to the exact frontend URL, for example `https://your-project.vercel.app`.
    Keep `SESSION_COOKIE_SECURE=true` and `SIMPLE_ADMIN_MODE=false` for the hosted product flow.
-3. Preserve the existing `PRODUCT_DATABASE_PATH` and persistent disk mount. This deployment
-   uses `/var/data/migration_auditor_product.sqlite3`; changing or removing the disk can make
-   saved accounts, projects, sessions, and reports unavailable.
+3. Set `PRODUCT_DATABASE_PATH=/tmp/schema_auditor_demo.sqlite3`. Do not configure or add a
+   paid persistent disk for this demo.
 4. Do not set `BOOTSTRAP_ADMIN_EMAIL` or `BOOTSTRAP_ADMIN_PASSWORD` until the admin setup
    step. The backend reads these only to create an admin if that email is not already present;
    it does not update an existing account. Confirm the account state before setting them.
