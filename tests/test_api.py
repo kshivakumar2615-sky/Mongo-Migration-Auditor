@@ -119,6 +119,36 @@ def test_product_api_scopes_audits_and_rejects_member_admin_access(monkeypatch, 
     assert client.get("/api/admin/users", headers=first_headers).status_code == 403
 
 
+def test_logout_invalidates_admin_session_and_protected_api_access(monkeypatch, tmp_path) -> None:
+    import migration_auditor.api as api_module
+
+    store = ProductStore(str(tmp_path / "logout.sqlite3"))
+    monkeypatch.setattr(api_module, "store", store)
+    logout_client = TestClient(api_module.app)
+    signup = logout_client.post(
+        "/api/auth/signup",
+        json={
+            "email": "logout-admin@example.com",
+            "password": "a sufficiently long password",
+            "display_name": "Admin",
+            "organization_name": "Admin Workspace",
+        },
+    )
+    assert signup.status_code == 200
+    user_id = signup.json()["user"]["id"]
+    with store._connect() as db:
+        db.execute("UPDATE users SET role='admin' WHERE id=?", (user_id,))
+
+    assert logout_client.get("/api/me").json()["user"]["role"] == "admin"
+    assert logout_client.get("/api/admin/users").status_code == 200
+    logout = logout_client.post("/api/auth/logout")
+
+    assert logout.status_code == 200
+    assert logout.json() == {"status": "ok"}
+    assert logout_client.get("/api/me").status_code == 401
+    assert logout_client.get("/api/admin/users").status_code == 401
+
+
 def test_project_creation_reuses_organization_and_scopes_membership(monkeypatch, tmp_path) -> None:
     import migration_auditor.api as api_module
 

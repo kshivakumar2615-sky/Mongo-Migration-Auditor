@@ -3,6 +3,7 @@ const adminApi = (window.AUDITOR_API_URL || `${window.location.protocol}//${wind
 let users = [];
 let organizations = [];
 let auditRuns = [];
+let currentAdmin = null;
 
 function escapeHtml(value) {
   const node = document.createElement("span");
@@ -224,7 +225,7 @@ function setNotice(message, error = false) {
 }
 
 async function getJson(path) {
-  const response = await fetch(`${adminApi}${path}`, { credentials: "include" });
+  const response = await fetch(`${adminApi}${path}`, { credentials: "include", cache: "no-store" });
   let body = {};
   try {
     body = await response.json();
@@ -233,17 +234,48 @@ async function getJson(path) {
   return body;
 }
 
+document.querySelector("#admin-logout")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  button.disabled = true;
+  button.textContent = "Signing out…";
+  try {
+    const response = await fetch(`${adminApi}/api/auth/logout`, {
+      method: "POST",
+      credentials: "include",
+    });
+    let body = {};
+    try {
+      body = await response.json();
+    } catch (_) {}
+    if (!response.ok) throw new Error(body.detail || "Could not end this session.");
+
+    currentAdmin = null;
+    users = [];
+    organizations = [];
+    auditRuns = [];
+    document.querySelectorAll("#users-table, #organizations-table, #audits-table, #recent")
+      .forEach((table) => { table.replaceChildren(); });
+    location.replace("auth.html");
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Sign out";
+    setNotice(error.message || "Could not end this session. Please try again.", true);
+  }
+});
+
 let loadingDashboard = false;
 async function loadDashboard() {
   if (loadingDashboard) return;
   loadingDashboard = true;
   try {
     const identity = await getJson("/api/me");
-    if (identity.user.role !== "admin") {
-      location.replace("index.html");
+    const redirect = window.SchemaAuditorNavigation.adminPageRedirect(identity.user);
+    if (redirect) {
+      location.replace(redirect);
       return;
     }
-    setAdminName(identity.user.display_name || "Admin");
+    currentAdmin = identity.user;
+    setAdminName(currentAdmin.display_name || "Admin");
 
     const [userResult, organizationResult, auditsResult, metricsResult, eventsResult, healthResult] = await Promise.allSettled([
       getJson("/api/admin/users"),

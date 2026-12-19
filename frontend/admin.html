@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -7,11 +7,13 @@
     <title>Schema Auditor · Admin Console</title>
     <link rel="stylesheet" href="ambient-bg.css" />
     <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin-theme.css" />
+    <link rel="stylesheet" href="admin-gate.css" />
   </head>
   <body>
     <div class="shell">
       <aside>
-        <a class="brand" href="index.html" aria-label="Schema Auditor home">
+        <a class="brand" href="index.html#home" aria-label="Schema Auditor dashboard">
           <b>S</b><span>Schema<br /><strong>Auditor</strong></span>
         </a>
         <p class="label">INTERNAL CONSOLE</p>
@@ -23,13 +25,16 @@
           <button data-view="health">⌁ Operational health</button>
           <button data-view="activity">◷ Security activity</button>
         </nav>
-        <footer><i></i> API status checked on load<br /><a href="index.html">Open Schema Auditor →</a></footer>
+        <footer><i></i> API status checked on load<br /><a href="index.html#home">Open Schema Auditor →</a></footer>
       </aside>
 
       <main>
         <header>
           <div><p class="eyebrow">OPERATIONS</p><h1 id="title">Overview</h1></div>
-          <div class="profile"><b>SA</b><span><strong>Loading account…</strong><small>Platform admin</small></span></div>
+          <div class="header-actions">
+            <div class="profile"><b>SA</b><span><strong>Loading account…</strong><small>Platform admin</small></span></div>
+            <button type="button" class="logout-button" id="admin-logout" aria-label="Sign out of Schema Auditor">Sign out</button>
+          </div>
         </header>
         <div class="notice" role="status" aria-live="polite"><b>ⓘ</b><span>Loading live administrator data…</span></div>
 
@@ -101,6 +106,8 @@
       </main>
     </div>
     <script src="config.js"></script>
+    <script src="navigation.js"></script>
+    <script src="admin-gate.js"></script>
     <script src="ambient-bg.js"></script>
     <script src="admin.js"></script>
   </body>

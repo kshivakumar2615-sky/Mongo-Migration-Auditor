@@ -951,11 +951,6 @@ async function loadAccount() {
     sessionUser = data.user;
     userOrganizations = data.organizations || [];
 
-    if (sessionUser.role === "admin") {
-      location.replace("admin.html");
-      return;
-    }
-
     const displayLabel = sessionUser.display_name || sessionUser.email;
     const welcomeSub = document.querySelector("#home-welcome-sub");
     if (welcomeSub) {

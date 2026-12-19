@@ -1,0 +1,258 @@
+html[data-theme="dark"] {
+  color-scheme: dark;
+  color: #e7f0e8;
+  background: #07130d;
+}
+
+html[data-theme="dark"] body {
+  background: #07130d;
+  color: #e7f0e8;
+}
+
+html[data-theme="dark"] aside {
+  background: #091810;
+  border-right: 1px solid #243b2d;
+  color: #d1dfd3;
+}
+
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] .profile strong,
+html[data-theme="dark"] .metrics strong,
+html[data-theme="dark"] td strong {
+  color: #edf5ee;
+}
+
+html[data-theme="dark"] .brand > b {
+  background: #8be0ae;
+  color: #07130d;
+}
+
+html[data-theme="dark"] .label,
+html[data-theme="dark"] .eyebrow,
+html[data-theme="dark"] .profile small,
+html[data-theme="dark"] td small {
+  color: #a4b7a8;
+}
+
+html[data-theme="dark"] nav button {
+  color: #c5d4c8;
+}
+
+html[data-theme="dark"] nav button:hover,
+html[data-theme="dark"] nav button.active {
+  background: #183424;
+  color: #f2faf3;
+}
+
+html[data-theme="dark"] aside footer {
+  border-color: #294232;
+  color: #c5d4c8;
+}
+
+html[data-theme="dark"] aside footer a {
+  color: #9ee5b8;
+}
+
+html[data-theme="dark"] .notice {
+  border-color: #365b42;
+  background: #10291c;
+  color: #d8e9dc;
+}
+
+html[data-theme="dark"] .notice > b {
+  color: #9ee5b8;
+}
+
+html[data-theme="dark"] .notice.is-error {
+  border-color: #7a3941;
+  background: #321a1e;
+  color: #ffdadd;
+}
+
+html[data-theme="dark"] .notice.is-error > b {
+  color: #ff9aa4;
+}
+
+html[data-theme="dark"] .metrics article,
+html[data-theme="dark"] .panel {
+  border-color: #243d2d;
+  background: #102319;
+  box-shadow: 0 1px 3px #0008;
+  color: #e1ece3;
+}
+
+html[data-theme="dark"] .metrics p,
+html[data-theme="dark"] .metrics small,
+html[data-theme="dark"] .panel p {
+  color: #b4c6b7;
+}
+
+html[data-theme="dark"] .metrics em {
+  background: #153a27;
+  color: #a6efc0;
+}
+
+html[data-theme="dark"] .metrics em.bad {
+  background: #482126;
+  color: #ffb4bb;
+}
+
+html[data-theme="dark"] .heading button,
+html[data-theme="dark"] td button {
+  color: #a5e9bc;
+}
+
+html[data-theme="dark"] .heading button:hover,
+html[data-theme="dark"] td button:hover {
+  color: #e1ffea;
+}
+
+html[data-theme="dark"] .chart {
+  border-color: #34503c;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 42px, #263c2d 43px);
+}
+
+html[data-theme="dark"] .days,
+html[data-theme="dark"] .health small {
+  color: #b0c2b3;
+}
+
+html[data-theme="dark"] .health li {
+  border-color: #263c2d;
+  color: #c5d8c9;
+}
+
+html[data-theme="dark"] .health li small {
+  color: #b6c8ba;
+}
+
+html[data-theme="dark"] .health li.pending,
+html[data-theme="dark"] .pending i {
+  color: #ffd180;
+}
+
+html[data-theme="dark"] .badge.good,
+html[data-theme="dark"] .badge.active,
+html[data-theme="dark"] .badge.completed,
+html[data-theme="dark"] .badge.passed {
+  background: #153a27;
+  color: #a6efc0;
+}
+
+html[data-theme="dark"] .badge.suspended,
+html[data-theme="dark"] .badge.failed {
+  background: #482126;
+  color: #ffb4bb;
+}
+
+html[data-theme="dark"] .badge.pending,
+html[data-theme="dark"] .badge.unknown {
+  background: #42331a;
+  color: #ffda8a;
+}
+
+html[data-theme="dark"] .section > button {
+  background: #1d7548;
+  color: #f4fff6;
+}
+
+html[data-theme="dark"] .section button:disabled,
+html[data-theme="dark"] td button:disabled {
+  color: #a4b7a8;
+}
+
+html[data-theme="dark"] .toolbar input,
+html[data-theme="dark"] .toolbar select {
+  border-color: #3b5542;
+  background: #0b1b12;
+  color: #e7f0e8;
+}
+
+html[data-theme="dark"] .toolbar input::placeholder {
+  color: #9eb1a2;
+}
+
+html[data-theme="dark"] .toolbar input:focus,
+html[data-theme="dark"] .toolbar select:focus {
+  border-color: #8be0ae;
+  outline: 2px solid #8be0ae55;
+  outline-offset: 1px;
+}
+
+html[data-theme="dark"] th {
+  border-color: #334a39;
+  color: #b5c7b8;
+}
+
+html[data-theme="dark"] td {
+  border-color: #263c2d;
+  color: #d3e0d5;
+}
+
+html[data-theme="dark"] tbody tr:hover td {
+  background: #142b1d;
+}
+
+html[data-theme="dark"] tbody tr:last-child td {
+  border-color: transparent;
+}
+
+html[data-theme="dark"] code {
+  color: #a8d8b6;
+}
+
+html[data-theme="dark"] .empty > b {
+  color: #a4b7a8;
+}
+
+html[data-theme="dark"] .logout-button {
+  border: 1px solid #46654e;
+  border-radius: 8px;
+  background: #142b1d;
+  color: #e7f0e8;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 9px 12px;
+}
+
+html[data-theme="dark"] .logout-button:hover:not(:disabled) {
+  border-color: #ff9aa4;
+  background: #321a1e;
+  color: #ffdadd;
+}
+
+html[data-theme="dark"] .logout-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+html[data-theme="dark"] :focus-visible {
+  outline: 2px solid #9ee5b8;
+  outline-offset: 3px;
+}
+
+html[data-theme="dark"] ::selection {
+  background: #286242;
+  color: #fff;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .header-actions {
+    margin-left: auto;
+  }
+
+  html[data-theme="dark"] .logout-button {
+    padding: 8px 10px;
+  }
+}

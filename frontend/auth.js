@@ -411,7 +411,7 @@
         form.reset();
         
         // Preserve redirect routing: admin role -> admin.html, standard user -> index.html
-        const targetUrl = body.user && body.user.role === 'admin' ? 'admin.html' : 'index.html';
+        const targetUrl = window.SchemaAuditorNavigation.loginDestination(body.user);
         location.replace(targetUrl);
       } catch (err) {
         setMessage('Network error. Please check your connection and try again.', 'error');
