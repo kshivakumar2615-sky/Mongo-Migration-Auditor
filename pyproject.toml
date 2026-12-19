@@ -35,8 +35,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/NehaaGaikwad/Mongo-Migration-Auditor"
-Repository = "https://github.com/NehaaGaikwad/Mongo-Migration-Auditor"
+Homepage = "https://github.com/kshivakumar2615-sky/Mongo-Migration-Auditor"
+Repository = "https://github.com/kshivakumar2615-sky/Mongo-Migration-Auditor"
 
 [project.scripts]
 migration-auditor = "migration_auditor.cli:main"

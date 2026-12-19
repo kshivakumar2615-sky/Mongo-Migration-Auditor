@@ -22,5 +22,35 @@ await cp("auth.html", "dist/auth.html");
 await cp("auth.js", "dist/auth.js");
 await cp("auth.css", "dist/auth.css");
 await cp("Assets", "dist/Assets", { recursive: true });
-const apiUrl = process.env.AUDITOR_API_URL?.replace(/\/+$/, "");
-await writeFile("dist/config.js", apiUrl ? `window.AUDITOR_API_URL=${JSON.stringify(apiUrl)};\n` : "window.AUDITOR_API_URL=`${window.location.protocol}//${window.location.hostname}:8000`;\n");
+const configuredApiUrl = process.env.AUDITOR_API_URL?.trim();
+if (process.env.VERCEL === "1" && !configuredApiUrl) {
+  throw new Error("AUDITOR_API_URL must be set in Vercel for every deployment environment.");
+}
+
+let apiUrl;
+if (configuredApiUrl) {
+  let parsedApiUrl;
+  try {
+    parsedApiUrl = new URL(configuredApiUrl);
+  } catch {
+    throw new Error("AUDITOR_API_URL must be an absolute HTTPS URL.");
+  }
+  if (
+    parsedApiUrl.protocol !== "https:" ||
+    parsedApiUrl.username ||
+    parsedApiUrl.password ||
+    (parsedApiUrl.pathname !== "/" && parsedApiUrl.pathname !== "") ||
+    parsedApiUrl.search ||
+    parsedApiUrl.hash
+  ) {
+    throw new Error("AUDITOR_API_URL must be an HTTPS service origin without credentials, path, query, or fragment.");
+  }
+  apiUrl = parsedApiUrl.origin;
+}
+
+await writeFile(
+  "dist/config.js",
+  apiUrl
+    ? `window.AUDITOR_API_URL=${JSON.stringify(apiUrl)};\n`
+    : "window.AUDITOR_API_URL=`${window.location.protocol}//${window.location.hostname}:8000`;\n",
+);

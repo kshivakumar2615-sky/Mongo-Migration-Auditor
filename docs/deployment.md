@@ -5,17 +5,22 @@ This setup uses one protected administrator account and a SQLite database on a R
 ## Render API
 
 1. Push this repository to GitHub and create a Render **Blueprint** from `render.yaml`.
-2. In Render environment variables, set all of these before the first deploy:
-   - `SIMPLE_ADMIN_EMAIL`: the private admin email you will share with your friend.
-   - `SIMPLE_ADMIN_PASSWORD`: a unique password of at least 16 characters.
-   - `ALLOWED_ORIGINS`: the exact frontend URL, for example `https://your-project.vercel.app`.
-3. Keep the configured persistent disk. It stores `migration_auditor_product.sqlite3`; deleting the service or disk deletes the saved dashboard data.
-4. Copy the public Render service URL and verify `/health` responds.
+2. Set `ALLOWED_ORIGINS` to the exact frontend URL, for example `https://your-project.vercel.app`.
+   Keep `SESSION_COOKIE_SECURE=true` and `SIMPLE_ADMIN_MODE=false` for the hosted product flow.
+3. Preserve the existing `PRODUCT_DATABASE_PATH` and persistent disk mount. This deployment
+   uses `/var/data/migration_auditor_product.sqlite3`; changing or removing the disk can make
+   saved accounts, projects, sessions, and reports unavailable.
+4. Do not set `BOOTSTRAP_ADMIN_EMAIL` or `BOOTSTRAP_ADMIN_PASSWORD` until the admin setup
+   step. The backend reads these only to create an admin if that email is not already present;
+   it does not update an existing account. Confirm the account state before setting them.
+5. Copy the public Render service URL and verify `/health` responds.
 
 ## Vercel frontend
 
-1. Import the same GitHub repository into Vercel and select `frontend` as the root directory.
-2. Add build variable `AUDITOR_API_URL` using the Render URL, without a trailing slash.
+1. Import the same GitHub repository into Vercel, select `uiux-design` as the production
+   branch, and set `frontend` as the root directory.
+2. Add `AUDITOR_API_URL` in Vercel for Production, Preview, and Development build scopes,
+   using the Render URL without a trailing slash. Vercel builds fail if it is missing.
 3. Deploy, then copy the Vercel URL into Render's `ALLOWED_ORIGINS` and redeploy the API.
 
 ## Access behavior

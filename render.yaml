@@ -23,6 +23,12 @@ services:
         sync: false
       - key: SIMPLE_ADMIN_PASSWORD
         sync: false
+      # Optional initial admin bootstrap. Set only after confirming the email is not
+      # already an account; ProductStore never overwrites an existing matching user.
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
       - key: PRODUCT_DATABASE_PATH
         value: /var/data/migration_auditor_product.sqlite3
       - key: SESSION_COOKIE_SECURE
