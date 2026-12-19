@@ -959,8 +959,12 @@ async function loadAccount() {
 
     const accountEl = document.querySelector("#account");
     if (accountEl) {
+      const adminConsoleLink = sessionUser.role === "admin"
+        ? '<a class="logout-link" href="admin.html">Admin console</a>'
+        : "";
       accountEl.innerHTML = `
         <span class="account-user-pill">Signed in as <strong>${escapeHtml(displayLabel)}</strong></span>
+        ${adminConsoleLink}
         <a id="logout" class="logout-link" href="#">Sign out</a>`;
       document.querySelector("#logout").onclick = handleLogout;
     }

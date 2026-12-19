@@ -15,6 +15,7 @@ assert.equal(navigation.adminPageRedirect(null), "auth.html");
 
 const adminHtml = await readFile("admin.html", "utf8");
 const adminGate = await readFile("admin-gate.js", "utf8");
+const appSource = await readFile("app.js", "utf8");
 assert.match(adminHtml, /<html[^>]+data-theme="dark"/);
 assert.match(adminHtml, /href="admin-theme\.css"/);
 assert.match(adminHtml, /href="admin-gate\.css"/);
@@ -23,4 +24,7 @@ assert.match(adminHtml, /id="admin-logout"/);
 assert.match(adminHtml, /href="index\.html#home"/);
 assert.match(adminGate, /credentials:\s*["']include["']/);
 assert.match(adminGate, /cache:\s*["']no-store["']/);
+assert.match(appSource, /sessionUser\.role\s*===\s*["']admin["']/);
+assert.match(appSource, /href="admin\.html">Admin console/);
+assert.doesNotMatch(appSource, /sessionUser\.role\s*===\s*["']admin["']\)\s*\{\s*location\.replace\(["']admin\.html/);
 console.log("Admin theme, guard, logout control, and member/admin routing checks passed.");
